@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Workouts">
+<meta name="theme-color" content="#ffffff">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Workouts</title>
+<style>
+:root{--ink:#15181c;--soft:#626a73;--line:#e4e7ea;--fill:#f4f5f7;--blue:#1f4fd8;--green:#0b7147;--greenbg:#e5f4ec;--red:#b3261e;color-scheme:light}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:560px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 20px calc(100px + env(safe-area-inset-bottom))}
+h1{font-size:30px;line-height:1.15;letter-spacing:-.02em;margin:0 0 20px}
+h2{font-size:18px;margin:34px 0 10px}
+p{margin:0 0 12px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0;touch-action:manipulation}
+input,select,textarea{width:100%;min-height:44px;padding:9px 11px;border:1px solid #c9ced4;border-radius:9px;background:#fff}
+textarea{resize:vertical}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+label{display:block;font-size:14px;color:var(--soft);margin:12px 0}
+label>*{margin-top:4px;color:var(--ink);font-size:16px}
+.soft{color:var(--soft);font-size:14px}
+.btn{display:block;width:100%;min-height:48px;padding:11px 16px;border-radius:11px;background:var(--fill);font-weight:600;margin-top:10px;text-align:center}
+.pri{background:var(--blue);color:#fff}
+.bad{color:var(--red)}
+.link{color:var(--blue);font-weight:600;min-height:44px;padding:0 4px}
+.row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;min-height:60px;padding:12px 0;border-bottom:1px solid var(--line)}
+.row>.g{flex:1;min-width:0}
+.row b{display:block;font-weight:600;overflow-wrap:anywhere}
+.big b{font-size:21px;letter-spacing:-.01em}
+.flag{display:inline-block;background:var(--greenbg);color:var(--green);font-size:13px;font-weight:600;border-radius:6px;padding:2px 7px;margin-top:4px}
+.open{padding:2px 0 18px;border-bottom:1px solid var(--line)}
+.set{display:grid;grid-template-columns:24px 1fr 1fr 44px;gap:8px;align-items:center;margin:8px 0}
+.set input{text-align:center;font-size:19px;font-weight:600}
+.set input::placeholder{color:#a2a9b1;font-weight:400}
+.set span{color:var(--soft);font-size:14px}
+.set button{height:44px;color:var(--soft);font-size:20px}
+.pair{display:flex;gap:10px;justify-content:space-between}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.stats b{display:block;font-size:27px;letter-spacing:-.02em;line-height:1.2}
+.cal{display:grid;grid-template-columns:repeat(12,1fr);grid-template-rows:repeat(7,1fr);grid-auto-flow:column;gap:4px}
+.cal i{aspect-ratio:1;border-radius:4px;background:#eceef1}
+.cal i.on{background:var(--blue)}.cal i.fut{background:none}
+.cal i.now{box-shadow:inset 0 0 0 1.5px var(--soft)}
+.seg{display:flex;background:var(--fill);border-radius:10px;padding:3px;margin:10px 0}
+.seg button{flex:1;min-height:40px;border-radius:8px;font-size:14px;font-weight:600;color:var(--soft)}
+.seg [aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 2px #0002}
+svg{display:block;width:100%;height:auto}
+svg text{font-size:12px;fill:var(--soft)}
+.hb{display:grid;grid-template-columns:120px 1fr 26px;gap:10px;align-items:center;font-size:14px;margin:7px 0}
+.hb i{display:block;height:10px;border-radius:3px;background:var(--blue)}
+.hb span:last-child{text-align:right}
+nav{position:fixed;inset:auto 0 0;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:2}
+nav div{display:flex;max-width:560px;margin:auto}
+nav button{flex:1;min-height:56px;font-size:14px;font-weight:600;color:var(--soft)}
+nav [aria-current=page]{color:var(--blue)}
+dialog{border:0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));width:100%;max-width:560px;margin:auto auto 0;border-radius:18px 18px 0 0;max-height:88vh;overflow:auto;color:var(--ink)}
+dialog::backdrop{background:#0006}
+dialog h2{margin-top:0}
+#toast{position:fixed;left:20px;right:20px;bottom:calc(74px + env(safe-area-inset-bottom));max-width:520px;margin:auto;background:var(--ink);color:#fff;border-radius:10px;padding:12px 16px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:3}
+#toast.on{opacity:1}
+.warn{background:#fff5d9;border-radius:10px;padding:11px 14px;font-size:14px;margin-bottom:18px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav id="nav" aria-label="Main"></nav>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<script>
+"use strict";
+/* ---------- 1. DATA: everything the app knows lives in `db` ----------
+   exercises: the library   workouts: ordered lists of exercise ids
+   sessions:  what you did  draft:    the workout in progress          */
+const KEY = "workouts-v1";
+const $ = s => document.querySelector(s);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+const blank = () => ({ v: 1, ready: false, unit: "lb", target: 10, exercises: [], workouts: [], sessions: [], draft: null, backup: null });
+let db = blank(), canSave = true;
+try { const t = localStorage.getItem(KEY); if (t) db = clean(JSON.parse(t)); localStorage.setItem(KEY + "-test", "1"); localStorage.removeItem(KEY + "-test"); }
+catch (e) { canSave = false; }
+function save() { if (!canSave) return; try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { canSave = false; toast("Couldn't save. Back up now from Setup."); } }
+
+/* Checks a loaded file so a damaged one can't break the app */
+function clean(d) {
+  if (!d || !Array.isArray(d.exercises) || !Array.isArray(d.workouts) || !Array.isArray(d.sessions)) throw Error("Not a workout file");
+  const o = blank(), str = x => String(x ?? ""), arr = x => Array.isArray(x) ? x : [];
+  o.ready = true; o.unit = d.unit === "kg" ? "kg" : "lb"; o.target = Math.max(1, +d.target || 10);
+  o.backup = d.backup ? str(d.backup) : null;
+  o.exercises = d.exercises.map(e => ({ id: str(e.id), name: str(e.name), muscle: str(e.muscle), how: str(e.how), start: num(e.start), archived: !!e.archived }));
+  const known = new Set(o.exercises.map(e => e.id));
+  o.workouts = d.workouts.map(w => ({ id: str(w.id), name: str(w.name), ex: arr(w.ex).map(str).filter(i => known.has(i)) }));
+  const ses = (s, raw) => ({ id: str(s.id), date: /^\d{4}-\d\d-\d\d$/.test(s.date) ? s.date : today(), workoutId: str(s.workoutId), name: str(s.name),
+    entries: arr(s.entries).filter(e => known.has(str(e.exId))).map(e => ({ exId: str(e.exId), note: str(e.note), sets: arr(e.sets).map(t => raw ? { w: str(t.w), r: str(t.r) } : { w: num(t.w), r: num(t.r) || 0 }) })) });
+  o.sessions = d.sessions.map(s => ses(s));
+  if (d.draft) { o.draft = ses(d.draft, true); o.draft.editing = !!d.draft.editing; o.draft.open = d.draft.open == null ? null : +d.draft.open; }
+  return o;
+}
+function num(x) { if (x === "" || x == null) return null; const n = parseFloat(String(x).replace(",", ".")); return isFinite(n) && n >= 0 ? n : null; }
+
+/* ---------- 2. CALCULATIONS: turning logged sets into numbers ---------- */
+function iso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function today() { return iso(new Date()); }
+const day = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const monday = d => addDays(d, -((d.getDay() + 6) % 7));
+const nice = s => day(s).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+const fmt = n => n == null ? "–" : (Math.round(n * 10) / 10).toLocaleString();
+const ex = id => db.exercises.find(e => e.id === id);
+const sorted = () => db.sessions.map((s, i) => [s, i]).sort((a, b) => a[0].date.localeCompare(b[0].date) || a[1] - b[1]).map(x => x[0]);
+const oneRM = s => s.w == null ? null : s.r <= 1 ? s.w : s.w * (1 + s.r / 30);           // Epley estimate
+const volume = sess => sess.entries.reduce((t, e) => t + e.sets.reduce((a, s) => a + (s.w || 0) * s.r, 0), 0);
+const maxOf = (sets, f) => sets.reduce((m, s) => { const v = f(s); return v != null && (m == null || v > m) ? v : m; }, null);
+function past(exId) { return sorted().flatMap(s => s.entries.filter(e => e.exId === exId).map(e => ({ date: s.date, id: s.id, sets: e.sets, note: e.note }))); }
+function lastTime(exId, before, skip) { return past(exId).filter(h => h.id !== skip && h.date <= before).pop(); }
+const setText = s => s.w == null ? s.r + " reps" : fmt(s.w) + " × " + s.r;
+const hits = h => h ? h.sets.filter(s => s.r >= db.target) : [];
+const flagText = h => { const n = hits(h); return n.length ? `Go up? ${n.length === 1 ? "A set" : n.length + " sets"} hit ${db.target}+ reps` : ""; };
+
+/* ---------- 3. SCREENS ---------- */
+let tab = "train", pick = null, metric = "rm", openHist = null, editW = null;
+function render() {
+  const f = !db.ready ? welcome : { train: db.draft ? session : train, progress, history: histScreen, setup }[tab];
+  $("#app").innerHTML = (canSave ? "" : `<div class="warn">Preview only: this window can't save your workouts.</div>`) + f();
+  $("#nav").innerHTML = db.ready ? "<div>" + [["train", "Train"], ["progress", "Progress"], ["history", "History"], ["setup", "Setup"]]
+    .map(([k, n]) => `<button data-act="tab" data-id="${k}" ${tab === k ? 'aria-current="page"' : ""}>${n}</button>`).join("") + "</div>" : "";
+}
+const welcome = () => `<h1>Set up your workouts</h1>
+  <p>Your workouts are saved only on this phone. Add this app to your Home Screen before you start logging.</p>
+  <button class="btn pri" data-act="load">Load a program or backup file</button>
+  <button class="btn" data-act="sample">Use the upper / lower / arms template</button>
+  <button class="btn" data-act="empty">Start with a blank program</button>`;
+
+function train() {
+  const list = sorted();
+  const due = db.sessions.length && (!db.backup || (day(today()) - day(db.backup)) / 864e5 >= 30);
+  return `<h1>Train</h1>${due ? `<div class="warn">${db.backup ? "Your last backup was " + nice(db.backup) + "." : "You haven't backed up yet."} <button class="link" data-act="backup">Back up now</button></div>` : ""}
+  ${db.workouts.map(w => {
+    const l = list.filter(s => s.workoutId === w.id).pop();
+    const n = w.ex.filter(i => hits(lastTime(i, "9999-12-31")).length).length;
+    return `<button class="row big" data-act="start" data-id="${esc(w.id)}"><span class="g"><b>${esc(w.name)}</b><span class="soft">${w.ex.length} exercises · ${l ? "last done " + nice(l.date) : "not done yet"}</span>${n ? `<br><span class="flag">${n} ready to go up</span>` : ""}</span><span class="link" aria-hidden="true">Start</span></button>`;
+  }).join("") || "<p>No workouts yet. Create one in Setup.</p>"}`;
+}
+
+function newEntry(id, date, skip) {
+  const l = lastTime(id, date, skip), s = ex(id).start;
+  return { exId: id, note: "", sets: l ? l.sets.map(t => ({ w: t.w ?? "", r: "" })) : [0, 1, 2].map(() => ({ w: s ?? "", r: "" })) };
+}
+function session() {
+  const d = db.draft;
+  return `<h1>${esc(d.name)}</h1><label>Date<input type="date" data-in="date" value="${d.date}" max="${today()}"></label>
+  ${d.entries.map((e, i) => {
+    const x = ex(e.exId), l = lastTime(e.exId, d.date, d.id), done = e.sets.filter(s => num(s.r) > 0);
+    const head = `<button class="row" style="${d.open === i ? "border:0" : ""}" data-act="open" data-i="${i}" aria-expanded="${d.open === i}"><span class="g"><b>${esc(x.name)}</b><span class="soft">${done.length ? done.map(s => esc(setText({ w: num(s.w), r: num(s.r) }))).join(", ") : l ? "Last: " + l.sets.map(setText).join(", ") : esc(x.muscle || "First time")}</span>${!done.length && flagText(l) ? `<br><span class="flag">${flagText(l)}</span>` : ""}</span><span class="soft">${done.length ? "Logged" : ""}</span></button>`;
+    if (d.open !== i) return head;
+    return head + `<div class="open">
+      ${done.length && l ? `<p class="soft">Last: ${l.sets.map(setText).join(", ")}</p>` : ""}${l && l.note ? `<p class="soft">Last note: ${esc(l.note)}</p>` : ""}
+      <div class="set"><span></span><span>Weight (${db.unit}${x.how ? ", " + esc(x.how) : ""})</span><span>Reps</span><span></span></div>
+      ${e.sets.map((s, j) => `<div class="set"><span>${j + 1}</span>
+        <input inputmode="decimal" aria-label="Set ${j + 1} weight" data-in="w" data-i="${i}" data-j="${j}" value="${esc(s.w)}" placeholder="–">
+        <input inputmode="numeric" aria-label="Set ${j + 1} reps" data-in="r" data-i="${i}" data-j="${j}" value="${esc(s.r)}" placeholder="${l && l.sets[j] ? l.sets[j].r : "0"}">
+        <button data-act="delset" data-i="${i}" data-j="${j}" aria-label="Remove set ${j + 1}">×</button></div>`).join("")}
+      <div class="pair"><button class="link" data-act="addset" data-i="${i}">Add set</button><button class="link" data-act="copy" data-i="${i}">Copy set 1 to all</button></div>
+      <label>Note<input data-in="note" data-i="${i}" value="${esc(e.note)}" placeholder="Seat height, form reminder"></label>
+      <button class="btn" data-act="next" data-i="${i}">${i < d.entries.length - 1 ? "Next exercise" : "Done"}</button></div>`;
+  }).join("")}
+  <button class="btn" data-act="extra">Add an exercise today</button>
+  <button class="btn pri" data-act="finish">${d.editing ? "Save changes" : "Finish workout"}</button>
+  <button class="btn bad" data-act="discard">${d.editing ? "Cancel editing" : "Discard workout"}</button>`;
+}
+
+function lineChart(p) {
+  const W = 340, H = 180, L = 40, R = 14, T = 14, B = 26, ys = p.map(q => q.y);
+  let lo = Math.min(...ys), hi = Math.max(...ys); if (hi === lo) { hi += 5; lo = Math.max(0, lo - 5); }
+  const t0 = +day(p[0].d), t1 = +day(p[p.length - 1].d);
+  const X = q => t1 === t0 ? (L + W - R) / 2 : L + (W - L - R) * (day(q.d) - t0) / (t1 - t0), Y = v => T + (H - T - B) * (hi - v) / (hi - lo);
+  return `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Line chart, ${p.length} workouts">
+  ${[hi, (hi + lo) / 2, lo].map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e4e7ea"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${Math.round(v)}</text>`).join("")}
+  <polyline fill="none" stroke="#1f4fd8" stroke-width="2" stroke-linejoin="round" points="${p.map(q => X(q) + "," + Y(q.y)).join(" ")}"/>
+  ${p.map(q => `<g data-act="point" data-t="${esc(nice(q.d) + ": " + q.t)}"><circle cx="${X(q)}" cy="${Y(q.y)}" r="4" fill="#1f4fd8" stroke="#fff" stroke-width="2"/><circle cx="${X(q)}" cy="${Y(q.y)}" r="14" fill="transparent"/></g>`).join("")}
+  <text x="${L}" y="${H - 6}">${nice(p[0].d)}</text>${t1 !== t0 ? `<text x="${W - R}" y="${H - 6}" text-anchor="end">${nice(p[p.length - 1].d)}</text>` : ""}</svg>`;
+}
+function barChart(b) {
+  const W = 340, H = 150, m = Math.max(...b.map(x => x.y), 1), s = W / b.length;
+  return `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Weekly volume, last 8 weeks">${b.map((x, i) => {
+    const h = x.y / m * 100, v = x.y >= 1000 ? (x.y / 1000).toFixed(1) + "k" : Math.round(x.y);
+    return `<rect x="${i * s + 5}" y="${124 - h}" width="${s - 10}" height="${h}" rx="3" fill="#1f4fd8"/>${x.y ? `<text x="${i * s + s / 2}" y="${118 - h}" text-anchor="middle">${v}</text>` : ""}${i % 2 ? `<text x="${i * s + s / 2}" y="142" text-anchor="middle">${nice(x.d)}</text>` : ""}`;
+  }).join("")}<line x1="0" x2="${W}" y1="124.5" y2="124.5" stroke="#c9ced4"/></svg>`;
+}
+function progress() {
+  if (!db.sessions.length) return `<h1>Progress</h1><p>Finish your first workout and your numbers will show up here.</p>`;
+  const now = day(today()), wk = monday(now), dates = new Set(db.sessions.map(s => s.date));
+  const inWeek = k => db.sessions.filter(s => { const d = day(s.date), a = addDays(wk, -7 * k); return d >= a && d < addDays(a, 7); });
+  let streak = 0; for (let k = inWeek(0).length ? 0 : 1; inWeek(k).length; k++) streak++;
+  const cal = [], first = addDays(wk, -77);
+  for (let i = 0; i < 84; i++) { const d = addDays(first, i), s = iso(d); cal.push(`<i class="${dates.has(s) ? "on" : ""} ${d > now ? "fut" : ""} ${s === today() ? "now" : ""}"></i>`); }
+  const weeks = [7, 6, 5, 4, 3, 2, 1, 0].map(k => ({ d: iso(addDays(wk, -7 * k)), y: inWeek(k).reduce((t, s) => t + volume(s), 0) }));
+  const mus = {}; db.sessions.filter(s => day(s.date) > addDays(now, -7)).forEach(s => s.entries.forEach(e => ex(e.exId).muscle.split("/").map(m => m.trim()).filter(Boolean).forEach(m => mus[m] = (mus[m] || 0) + e.sets.length)));
+  const ms = Object.entries(mus).sort((a, b) => b[1] - a[1]), mm = ms.length ? ms[0][1] : 1;
+  const used = db.exercises.filter(e => past(e.id).length).sort((a, b) => a.name.localeCompare(b.name));
+  if (!used.some(e => e.id === pick)) pick = used[0] && used[0].id;
+  const h = pick ? past(pick) : [], weighted = h.some(x => x.sets.some(s => s.w)), u = weighted ? " " + db.unit : " reps";
+  const f = !weighted ? s => s.r : metric === "rm" ? oneRM : s => s.w;
+  const pts = h.map(x => ({ d: x.date, y: maxOf(x.sets, f), t: x.sets.map(setText).join(", ") })).filter(p => p.y != null);
+  const lastP = pts[pts.length - 1], diff = pts.length > 1 ? lastP.y - pts[0].y : 0;
+  return `<h1>Progress</h1>
+  <div class="stats"><div><b>${inWeek(0).length}</b><span class="soft">this week</span></div><div><b>${streak}</b><span class="soft">week streak</span></div><div><b>${db.sessions.length}</b><span class="soft">all time</span></div></div>
+  <h2>Last 12 weeks</h2><div class="cal" role="img" aria-label="${[...dates].filter(s => day(s) >= first).length} workout days in the last 12 weeks">${cal.join("")}</div><p class="soft" style="margin-top:8px">Each column is a week, Monday at the top.</p>
+  <h2>Strength</h2><select data-in="pick" aria-label="Exercise">${used.map(e => `<option value="${esc(e.id)}" ${e.id === pick ? "selected" : ""}>${esc(e.name)}</option>`).join("")}</select>
+  ${weighted ? `<div class="seg"><button data-act="metric" data-id="rm" aria-pressed="${metric === "rm"}">Estimated 1-rep max</button><button data-act="metric" data-id="w" aria-pressed="${metric === "w"}">Heaviest set</button></div>` : ""}
+  ${pts.length ? `<p id="read"><b>${fmt(lastP.y)}${u}</b> <span class="soft">${pts.length > 1 ? (diff >= 0 ? "up " : "down ") + fmt(Math.abs(diff)) + " since " + nice(pts[0].d) : "first entry"}. Tap a point for its sets.</span></p>${lineChart(pts)}` : ""}
+  <h2>Weekly volume</h2><p class="soft">Weight × reps, added up in ${db.unit}, using weights as you log them.</p>${barChart(weeks)}
+  ${ms.length ? `<h2>Sets by muscle, last 7 days</h2>${ms.map(([m, n]) => `<div class="hb"><span>${esc(m)}</span><i style="width:${n / mm * 100}%"></i><span>${n}</span></div>`).join("")}` : ""}
+  <h2>Personal records</h2>${used.map(e => {
+    const all = past(e.id).flatMap(x => x.sets.map(s => ({ ...s, d: x.date }))), has = all.some(s => s.w);
+    const best = all.reduce((a, s) => !a || (has ? (s.w || 0) > (a.w || 0) || (s.w || 0) === (a.w || 0) && s.r > a.r : s.r > a.r) ? s : a, null);
+    return `<div class="row"><span class="g"><b>${esc(e.name)}</b><span class="soft">${nice(best.d)}</span></span><b>${setText(best)}</b></div>`;
+  }).join("")}`;
+}
+
+function histScreen() {
+  return `<h1>History</h1>${sorted().reverse().map(s => `<button class="row" data-act="hist" data-id="${esc(s.id)}" aria-expanded="${openHist === s.id}"><span class="g"><b>${esc(s.name)}</b><span class="soft">${day(s.date).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" })}</span></span><span class="soft">${fmt(volume(s))} ${db.unit}</span></button>
+  ${openHist === s.id ? `<div class="open">${s.entries.map(e => `<p style="margin-top:12px"><b>${esc(ex(e.exId).name)}</b><br>${e.sets.map(setText).join(", ")}${e.note ? `<br><span class="soft">${esc(e.note)}</span>` : ""}</p>`).join("")}<div class="pair"><button class="link" data-act="edit" data-id="${esc(s.id)}">Edit</button><button class="link bad" data-act="delhist" data-id="${esc(s.id)}">Delete</button></div></div>` : ""}`).join("") || "<p>Finished workouts will be listed here.</p>"}`;
+}
+
+function setup() {
+  const w = db.workouts.find(x => x.id === editW);
+  if (w) return `<button class="link" data-act="back">‹ Setup</button><h1>${esc(w.name)}</h1>
+    <label>Workout name<input data-in="wname" value="${esc(w.name)}"></label>
+    ${w.ex.map((id, i) => `<div class="row"><button class="g" style="text-align:left" data-act="exform" data-id="${esc(id)}"><b>${esc(ex(id).name)}</b><span class="soft">${esc(ex(id).muscle || "Tap to edit")}</span></button>
+      <button class="link" data-act="up" data-i="${i}" aria-label="Move ${esc(ex(id).name)} up" ${i ? "" : "disabled style='opacity:.25'"}>↑</button><button class="link bad" data-act="rmex" data-i="${i}">Remove</button></div>`).join("")}
+    <button class="btn pri" data-act="pickex">Add exercise</button><button class="btn bad" data-act="delw">Delete this workout</button>`;
+  return `<h1>Setup</h1><h2 style="margin-top:0">Workouts</h2>${db.workouts.map(x => `<button class="row" data-act="editw" data-id="${esc(x.id)}"><span class="g"><b>${esc(x.name)}</b><span class="soft">${x.ex.length} exercises</span></span><span class="link" aria-hidden="true">Edit</span></button>`).join("")}
+  <button class="btn" data-act="neww">New workout</button>
+  <h2>Preferences</h2><label>Flag a set when it reaches this many reps<input inputmode="numeric" data-in="target" value="${db.target}"></label>
+  <label>Weight unit (changes the label only)<select data-in="unit"><option ${db.unit === "lb" ? "selected" : ""}>lb</option><option ${db.unit === "kg" ? "selected" : ""}>kg</option></select></label>
+  <h2>Your data</h2><p class="soft">Saved only on this phone. ${db.backup ? "Last backup " + nice(db.backup) + "." : "Not backed up yet."}</p>
+  <button class="btn pri" data-act="backup">Back up everything</button><button class="btn" data-act="csv">Export sets as a spreadsheet (CSV)</button>
+  <button class="btn" data-act="load">Restore from a file</button><button class="btn bad" data-act="wipe">Erase everything</button>`;
+}
+
+/* ---------- 4. ACTIONS: what each button does ---------- */
+let tt; function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), 3000); }
+const dlg = $("#dlg"); let onYes = null;
+function sheet(html) { dlg.innerHTML = html; if (!dlg.open) dlg.showModal(); }
+function ask(title, text, yes, fn) { onYes = fn; sheet(`<h2>${esc(title)}</h2><p>${esc(text)}</p><button class="btn bad" data-act="yes">${esc(yes)}</button><button class="btn" data-act="close">Cancel</button>`); }
+function done(html) { sheet(html + `<button class="btn pri" data-act="close">Close</button>`); }
+function exForm(id) {
+  const x = id ? ex(id) : { name: "", muscle: "", how: "", start: null };
+  sheet(`<h2>${id ? "Edit exercise" : "New exercise"}</h2><form data-id="${esc(id || "")}"><label>Name<input name="name" required value="${esc(x.name)}"></label><label>Muscle groups, separated by /<input name="muscle" value="${esc(x.muscle)}" placeholder="Chest/Triceps"></label>
+  <label>How you count the weight<input name="how" value="${esc(x.how)}" placeholder="plates only, per side, each hand"></label><label>Starting weight (${db.unit})<input name="start" inputmode="decimal" value="${esc(x.start ?? "")}"></label><button class="btn pri">Save exercise</button><button type="button" class="btn" data-act="close">Cancel</button></form>`);
+}
+function picker() {
+  const have = db.draft && tab === "train" ? db.draft.entries.map(e => e.exId) : db.workouts.find(w => w.id === editW).ex;
+  sheet(`<h2>Add exercise</h2><button class="btn pri" data-act="exform">Create a new one</button>${db.exercises.filter(e => !e.archived && !have.includes(e.id)).sort((a, b) => a.name.localeCompare(b.name)).map(e => `<button class="row" data-act="addex" data-id="${esc(e.id)}"><span class="g"><b>${esc(e.name)}</b><span class="soft">${esc(e.muscle)}</span></span></button>`).join("")}<button class="btn" data-act="close">Cancel</button>`);
+}
+function addEx(id) {
+  if (db.draft && tab === "train") { db.draft.entries.push(newEntry(id, db.draft.date, db.draft.id)); db.draft.open = db.draft.entries.length - 1; }
+  else db.workouts.find(w => w.id === editW).ex.push(id);
+}
+async function give(name, text, type) {
+  const file = new File([text], name, { type });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return true; } catch (e) { if (e.name === "AbortError") return false; } }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); return true;
+}
+function finish() {
+  const d = db.draft, entries = d.entries.map(e => ({ exId: e.exId, note: e.note.trim(), sets: e.sets.map(s => ({ w: num(s.w), r: Math.round(num(s.r) || 0) })).filter(s => s.r > 0) })).filter(e => e.sets.length);
+  if (!entries.length) return toast("Enter reps for at least one set first.");
+  const prs = [], ups = [];
+  entries.forEach(e => {
+    const old = past(e.exId).filter(h => h.id !== d.id).flatMap(h => h.sets), n = ex(e.exId).name;
+    const a = maxOf(e.sets, s => s.w), b = maxOf(old, s => s.w); if (a != null && b != null && a > b) prs.push(`${n}: ${fmt(a)} ${db.unit}`);
+    if (hits(e).length) ups.push(n);
+  });
+  const s = { id: d.id, date: d.date, workoutId: d.workoutId, name: d.name, entries }, at = db.sessions.findIndex(x => x.id === d.id);
+  if (at >= 0) db.sessions[at] = s; else db.sessions.push(s);
+  const was = d.editing; db.draft = null; save(); render(); scrollTo(0, 0);
+  if (was) return toast("Changes saved.");
+  done(`<h2>Workout saved</h2><p>${entries.length} exercises, ${entries.reduce((t, e) => t + e.sets.length, 0)} sets, ${fmt(volume(s))} ${db.unit} total volume.</p>
+  ${prs.length ? `<p><b>New records</b><br>${prs.map(esc).join("<br>")}</p>` : ""}${ups.length ? `<p><span class="flag">Consider going up next time</span><br>${ups.map(esc).join("<br>")}</p>` : ""}`);
+}
+const actions = {
+  tab(b) { tab = b.id; editW = null; scrollTo(0, 0); },
+  sample() { db = clean(TEMPLATE()); }, empty() { db.ready = true; tab = "setup"; }, load() { $("#file").click(); return false; },
+  start(b) { const w = db.workouts.find(x => x.id === b.id); if (!w.ex.length) { toast("Add exercises to this workout in Setup first."); return false; } db.draft = { id: uid(), date: today(), workoutId: w.id, name: w.name, open: 0, entries: w.ex.map(i => newEntry(i, today())) }; scrollTo(0, 0); },
+  open(b) { db.draft.open = db.draft.open === +b.i ? null : +b.i; }, next(b) { db.draft.open = +b.i + 1 < db.draft.entries.length ? +b.i + 1 : null; },
+  addset(b) { const s = db.draft.entries[b.i].sets, l = s[s.length - 1]; s.push({ w: l ? l.w : "", r: "" }); }, delset(b) { db.draft.entries[b.i].sets.splice(b.j, 1); },
+  copy(b) { const s = db.draft.entries[b.i].sets; s.forEach((x, i) => { if (i) s[i] = { ...s[0] }; }); },
+  extra() { picker(); return false; }, pickex() { picker(); return false; }, addex(b) { addEx(b.id); dlg.close(); }, exform(b) { exForm(b.id); return false; },
+  finish() { finish(); return false; },
+  discard() { ask(db.draft.editing ? "Cancel editing?" : "Discard this workout?", db.draft.editing ? "The saved workout stays as it was." : "The sets you've entered will be lost.", db.draft.editing ? "Cancel editing" : "Discard", () => { db.draft = null; }); return false; },
+  metric(b) { metric = b.id; }, point(b) { $("#read").textContent = b.t; return false; }, hist(b) { openHist = openHist === b.id ? null : b.id; },
+  edit(b) { if (db.draft) { toast("Finish the workout in progress first."); return false; } db.draft = { ...JSON.parse(JSON.stringify(db.sessions.find(s => s.id === b.id))), editing: true, open: null }; tab = "train"; scrollTo(0, 0); },
+  delhist(b) { ask("Delete this workout?", "It will be removed from your history and charts.", "Delete", () => { db.sessions = db.sessions.filter(s => s.id !== b.id); }); return false; },
+  editw(b) { editW = b.id; scrollTo(0, 0); }, back() { editW = null; }, neww() { const w = { id: uid(), name: "New workout", ex: [] }; db.workouts.push(w); editW = w.id; scrollTo(0, 0); },
+  up(b) { const l = db.workouts.find(w => w.id === editW).ex, i = +b.i; [l[i - 1], l[i]] = [l[i], l[i - 1]]; }, rmex(b) { db.workouts.find(w => w.id === editW).ex.splice(b.i, 1); toast("Removed. Its history is kept."); },
+  delw() { ask("Delete this workout?", "Workouts you've already logged are kept.", "Delete", () => { db.workouts = db.workouts.filter(w => w.id !== editW); editW = null; }); return false; },
+  wipe() { ask("Erase everything?", "This deletes your program and every logged workout from this phone. Back up first if you might want them.", "Erase everything", () => { db = blank(); tab = "train"; }); return false; },
+  backup() { const old = db.backup; db.backup = today(); give(`workouts-backup-${today()}.json`, JSON.stringify(db, null, 1), "application/json").then(ok => { if (!ok) db.backup = old; save(); render(); }); return false; },
+  csv() { const q = x => { let t = String(x ?? ""); if (/^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+    const rows = [["date", "workout", "exercise", "muscles", "set", "weight_" + db.unit, "reps", "volume", "est_1rm", "note"]];
+    sorted().forEach(s => s.entries.forEach(e => e.sets.forEach((t, i) => rows.push([s.date, s.name, ex(e.exId).name, ex(e.exId).muscle, i + 1, t.w, t.r, (t.w || 0) * t.r, t.w == null ? "" : Math.round(oneRM(t) * 10) / 10, e.note]))));
+    give(`workout-sets-${today()}.csv`, rows.map(r => r.map(q).join(",")).join("\r\n"), "text/csv"); return false; },
+  yes() { const f = onYes; onYes = null; dlg.close(); f && f(); }, close() { dlg.close(); return false; }
+};
+document.addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (!b) return; if (actions[b.dataset.act](b.dataset) !== false) { save(); render(); } });
+document.addEventListener("input", e => {
+  const t = e.target, k = t.dataset.in; if (!k) return; const d = db.draft;
+  if (k === "w" || k === "r") d.entries[t.dataset.i].sets[t.dataset.j][k] = t.value;
+  else if (k === "note") d.entries[t.dataset.i].note = t.value;
+  else if (k === "date") { if (t.value) d.date = t.value; }
+  else if (k === "wname") db.workouts.find(w => w.id === editW).name = t.value || "Workout";
+  else if (k === "target") { if (num(t.value) >= 1) db.target = Math.round(num(t.value)); }
+  else if (k === "unit") db.unit = t.value;
+  else if (k === "pick") { pick = t.value; render(); }
+  save();
+});
+document.addEventListener("submit", e => {
+  e.preventDefault(); const f = new FormData(e.target), id = e.target.dataset.id, name = f.get("name").trim(); if (!name) return;
+  const v = { name, muscle: f.get("muscle").trim(), how: f.get("how").trim(), start: num(f.get("start")) };
+  if (id) Object.assign(ex(id), v); else { const x = { id: uid(), archived: false, ...v }; db.exercises.push(x); addEx(x.id); }
+  dlg.close(); save(); render();
+});
+$("#file").addEventListener("change", async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try { const d = clean(JSON.parse(await f.text())), go = () => { db = d; tab = "train"; editW = null; save(); render(); toast("Loaded."); };
+    if (db.sessions.length || db.draft) ask("Replace what's on this phone?", `The file has ${d.sessions.length} logged workouts. This phone has ${db.sessions.length}.`, "Replace", go); else go();
+  } catch (err) { toast("That file isn't a workout backup."); }
+});
+
+/* ---------- 5. TEMPLATE: exercise names only, no personal weights ---------- */
+function TEMPLATE() {
+  const T = { "Upper": ["Bench Press|Chest/Triceps|plates only", "T-bar Rows|Lats/Rhomboids", "Seated Shoulder Press|Front Shoulders/Side Shoulders/Triceps|plates only", "Chest Dips|Lower Chest/Triceps", "Lat Pulldown|Lats/Biceps", "Reverse Machine Fly|Rear Shoulders", "Incline Bench Press|Upper Chest/Front Shoulders/Triceps|plates only", "Chin Ups|Lats/Biceps", "Lateral Raise|Side Shoulders", "Abs Machine Crunch|Abs/Obliques|plates only"],
+    "Lower": ["Hip Thrusts|Glutes/Hamstrings|plates only", "Leg Curls|Hamstrings", "Single Leg Press|Quads/Hamstrings/Glutes|per side", "Cable Adductor|Groin", "Cable Abductor|Glutes", "Leg Extensions|Quads", "Squats|Quads/Glutes|plates only", "Calf Raises|Calves"],
+    "Arms / Delts": ["Chest Fly", "Reverse Fly", "One-arm Seated Preacher Curl", "Dip Machine", "Front Delts Cable", "Seated Hammer Curls", "Triceps Push Down", "Low Cable Delt", "Seated Dumbbell Curls", "Triceps", "Abs Machine", "Lower Back Cable", "Cross Body Delts"] };
+  const o = blank(); let n = 0;
+  for (const w in T) o.workouts.push({ id: "w" + o.workouts.length, name: w, ex: T[w].map(s => { const [name, muscle, how] = s.split("|"), id = "e" + n++; o.exercises.push({ id, name, muscle, how, start: null }); return id; }) });
+  return o;
+}
+render();
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
