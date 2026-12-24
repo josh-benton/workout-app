@@ -124,8 +124,11 @@ dialog h2{margin-top:0;font-size:24px}
 .ss .row,.ss .open{margin:0;border-radius:0}.sslab{margin:0;padding:12px 14px 0;font-size:14px;font-weight:700;color:var(--a)}
 .ss h3{font-size:16px;margin:18px 0 0}.who{margin:8px 0 0;font-size:14px;color:var(--soft)}
 details{border-top:1px solid var(--line);margin-top:8px}summary{min-height:44px;padding:11px 0;font-weight:600;color:var(--a);cursor:pointer}
-.switch{flex:none;width:52px;height:32px;border-radius:16px;background:#7b8397;position:relative;transition:background .2s}.switch::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .2s}
-[aria-checked=true] .switch{background:#12805c}[aria-checked=true] .switch::after{transform:translateX(20px)}
+main{position:relative}
+.mode{position:absolute;z-index:1;right:16px;top:calc(13px + env(safe-area-inset-top));width:46px;height:46px;border-radius:50%;background:var(--card);color:var(--a);display:grid;place-items:center}
+.mode~h1{padding-right:58px}
+.mode~.warn:first-of-type{margin-right:58px}
+.mode~.shead{padding-right:76px}.mode:has(~.shead){top:calc(32px + env(safe-area-inset-top));right:30px;background:#0000002e;color:var(--on)}
 .btn.deep{background:var(--deep);color:#fff}
 .flag.amber{background:var(--warn);color:var(--ink)}
 .split{display:flex;gap:3px;height:12px;margin:8px 0}.split i{border-radius:4px;background:var(--blue);min-width:3px}.split i+i{background:var(--edge)}
@@ -359,14 +362,14 @@ function plateaus() {
 
 /* ---------- 3. SCREENS ---------- */
 const svg = p => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
-const ICON = { train: svg('<path d="M9 12h6M6.5 6.5v11M9 5v14M15 5v14M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5"/>'), progress: svg('<path d="M4 19V13M10 19V8M16 19v-8M21 19V4"/>'), history: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'), setup: svg('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>'), trash: svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>'), check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>') };
+const ICON = { train: svg('<path d="M9 12h6M6.5 6.5v11M9 5v14M15 5v14M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5"/>'), progress: svg('<path d="M4 19V13M10 19V8M16 19v-8M21 19V4"/>'), history: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'), setup: svg('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>'), sun: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/>'), moon: svg('<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>'), trash: svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>'), check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>') };
 /* Swipe a row left to show its delete button. It scrolls sideways, so the button also works with a keyboard or VoiceOver */
 const swipe = (row, act, attrs, label) => `<div class="swipe">${row}<button class="del" data-act="${act}" ${attrs} aria-label="${esc(label)}">${ICON.trash}Delete</button></div>`;
 let lib = null; // open library: { to: "workout" | "today" | "swap" | "cardio" | "browse", i, area, equip, q }
 let tab = "train", pick = null, metric = "rm", openHist = null, editW = null;
 function render() {
   const f = !db.ready ? welcome : lib ? library : month && tab === "progress" ? recap : { train: db.draft ? session : train, progress, history: histScreen, setup }[tab];
-  $("#app").innerHTML = (canSave ? "" : `<div class="warn">Preview only: this window can't save your workouts.</div>`) + f();
+  $("#app").innerHTML = `<button class="mode" role="switch" aria-checked="${dark()}" aria-label="Dark mode" data-act="theme">${dark() ? ICON.sun : ICON.moon}</button>` + (canSave ? "" : `<div class="warn">Preview only: this window can't save your workouts.</div>`) + f();
   $("#nav").innerHTML = db.ready ? "<div>" + [["train", "Train"], ["progress", "Progress"], ["history", "History"], ["setup", "Setup"]]
     .map(([k, n]) => `<button data-act="tab" data-id="${k}" ${tab === k ? 'aria-current="page"' : ""}>${ICON[k]}${n}</button>`).join("") + "</div>" : "";
   const w = db.ready && (tab === "setup" ? db.workouts.find(x => x.id === editW) : null);
@@ -642,7 +645,6 @@ function setup() {
   return `<h1>Setup</h1><h2 style="margin-top:0">Workouts</h2>${db.workouts.length ? `<p class="soft">Tap to edit, or swipe left to delete.</p>` : ""}${db.workouts.map(x => swipe(`<button class="row" data-act="editw" data-id="${esc(x.id)}"><i class="disc big" style="${paint(x.color)}"></i><span class="g"><b>${esc(x.name)}</b><span class="soft">${x.ex.length} exercises</span></span><span class="link" aria-hidden="true">Edit</span></button>`, "delwk", `data-id="${esc(x.id)}"`, "Delete " + x.name)).join("")}
   <button class="btn" data-act="neww">New workout</button><button class="btn" data-act="tmpls">Add a starter program</button><button class="btn" data-act="browse">Browse the exercise library</button>
   <h2>Preferences</h2><label>Flag a set when it reaches this many reps<input inputmode="numeric" data-in="target" value="${db.target}"></label>
-  <button class="row" role="switch" aria-checked="${dark()}" data-act="theme"><span class="g"><b>Dark mode</b><span class="soft">Stays this way until you change it</span></span><i class="switch"></i></button>
   <label>Rest timer, in seconds<input inputmode="numeric" data-in="rest" value="${db.rest}"></label>
   <label>Weight unit (changes the label only)<select data-in="unit"><option ${db.unit === "lb" ? "selected" : ""}>lb</option><option ${db.unit === "kg" ? "selected" : ""}>kg</option></select></label>
   <h2>Your data</h2><p class="soft">Saved only on this phone. ${db.backup ? "Last backup " + nice(db.backup) + "." : "Not backed up yet."}</p>
