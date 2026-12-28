@@ -185,6 +185,7 @@ One-Arm Dumbbell Row|Back|Lats/Rhomboids|F
 Chest-Supported Dumbbell Row|Back|Lats/Rhomboids|F
 Seated Cable Row|Back|Lats/Rhomboids|C|8QuMq1GMMng
 Row Machine|Back|Lats/Rhomboids|M
+Chest-Supported High Row|Back|Rear Shoulders/Rhomboids/Traps|C
 Straight-Arm Pulldown|Back|Lats|C
 Dumbbell Pullover|Back|Lats/Chest|F
 Deadlift|Back|Lower Back/Glutes/Hamstrings|F||p
@@ -292,7 +293,7 @@ const OLD = { "t-bar rows": "t-bar row", "reverse machine fly": "reverse pec dec
 /* Earlier versions filed these plate-loaded machines under the barbell versions. "Plates only" tells them apart.
    Each list is applied once, to data saved before that version */
 const LOADED = { 3: { "bench press": "plate-loaded bench press", "incline bench press": "plate-loaded incline bench press", "seated shoulder press": "plate-loaded shoulder press" }, 4: { "squat": "rogers squat machine", "hip thrust": "hip thrust machine" }, 5: { "ab crunch machine": "plate-loaded ab crunch" } };
-const blank = () => ({ v: 6, ready: false, unit: "lb", target: 10, rest: 90, theme: "light", exercises: [], workouts: [], sessions: [], goals: [], weights: [], draft: null, backup: null });
+const blank = () => ({ v: 7, ready: false, unit: "lb", target: 10, rest: 90, theme: "light", exercises: [], workouts: [], sessions: [], goals: [], weights: [], draft: null, backup: null });
 let db = blank(), canSave = true;
 try { const t = localStorage.getItem(KEY); if (t) db = clean(JSON.parse(t)); localStorage.setItem(KEY + "-test", "1"); localStorage.removeItem(KEY + "-test"); }
 catch (e) { canSave = false; }
@@ -337,7 +338,19 @@ function clean(d) {
     entries: arr(s.entries).filter(e => known.has(str(e.exId))).map(e => ({ exId: str(e.exId), note: str(e.note), pair: str(e.pair), warm: arr(e.warm).map(t => lift(t, raw)), sets: arr(e.sets).map(t => "t" in t ? (raw ? { t: str(t.t), d: str(t.d) } : { t: num(t.t) || 0, d: num(t.d) }) : lift(t, raw)) })) });
   o.sessions = d.sessions.map(s => ses(s));
   if (d.draft) { o.draft = ses(d.draft, true); o.draft.editing = !!d.draft.editing; o.draft.open = d.draft.open == null ? null : +d.draft.open; }
+  if (!(d.v >= 7)) highRow(o);
   return o;
+}
+/* The version 1 program swaps T-bar rows (e1) for the high row. T-bar history and any sets logged today stay as they are */
+function highRow(o) {
+  const old = o.exercises.find(e => e.id === "e1" && e.lib === "t-bar row"), l = inLib("chest-supported high row"); if (!old || !o.workouts.some(w => w.ex.includes("e1"))) return;
+  const mine = o.exercises.find(e => e.name.trim().toLowerCase() === l.key), id = mine ? mine.id : "high-row", to = i => i === "e1" ? id : i;
+  if (!mine) o.exercises.push({ id, name: l.name, muscle: l.muscle, how: "", start: null, archived: false, lib: l.key, area: l.area, equip: l.equip, video: "", slot: "" });
+  o.workouts.forEach(w => { w.ex = w.ex.includes(id) ? w.ex.filter(i => i !== "e1") : w.ex.map(to); w.pairs = w.pairs.map(p => p.map(to)).filter(p => p[0] !== p[1]); });
+  const d = o.draft, e = d && !d.editing && d.entries.find(e => e.exId === "e1");
+  if (e && !d.entries.some(q => q.exId === id) && !e.sets.some(s => num(s.r) > 0)) {
+    d.entries.forEach(q => { q.pair = to(q.pair); }); e.exId = id; e.warm = []; e.sets = [0, 1, 2].map(() => ({ w: "", r: "" }));
+  }
 }
 function isDate(x) { return /^\d{4}-\d\d-\d\d$/.test(x); }
 function num(x) { if (x === "" || x == null) return null; const n = parseFloat(String(x).replace(",", ".")); return isFinite(n) && n >= 0 ? n : null; }
