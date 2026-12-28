@@ -336,7 +336,7 @@ const sorted = () => db.sessions.map((s, i) => [s, i]).sort((a, b) => a[0].date.
 const oneRM = s => s.w == null ? null : s.r <= 1 ? s.w : s.w * (1 + s.r / 30);           // Epley estimate
 const volume = sess => sess.entries.reduce((t, e) => t + e.sets.reduce((a, s) => a + (s.w || 0) * (s.r || 0), 0), 0);
 const maxOf = (sets, f) => sets.reduce((m, s) => { const v = f(s); return v != null && (m == null || v > m) ? v : m; }, null);
-function past(exId) { return sorted().flatMap(s => s.entries.filter(e => e.exId === exId).map(e => ({ date: s.date, id: s.id, sets: e.sets, note: e.note, warm: (e.warm || []).length > 0 }))); }
+function past(exId) { return sorted().flatMap(s => s.entries.filter(e => e.exId === exId).map(e => ({ date: s.date, id: s.id, sets: e.sets, note: e.note, warm: (e.warm || []).length }))); }
 function lastTime(exId, before, skip) { return past(exId).filter(h => h.id !== skip && h.date <= before).pop(); }
 const dist = () => db.unit === "kg" ? "km" : "mi";
 const setText = s => "t" in s ? fmt(s.t) + " min" + (s.d ? ", " + fmt(s.d) + " " + dist() : "") : s.w == null ? s.r + " reps" : fmt(s.w) + " × " + s.r;
@@ -428,15 +428,16 @@ function newEntry(id, date, skip) {
   if (ex(id).slot) return e;
   if (cardio(ex(id))) return { ...e, sets: [{ t: "", d: "" }] };
   e.sets = l ? l.sets.map(t => ({ w: t.w ?? "", r: "" })) : [0, 1, 2].map(() => ({ w: s ?? "", r: "" }));
-  if (l && l.warm) e.warm = warmups(num(e.sets[0].w));
+  if (l) for (let k = Math.min(l.warm, 2); k > 0 && num(e.sets[0].w); k--) e.warm.push(nextWarm(e.warm, num(e.sets[0].w)));
   return e;
 }
-/* Warm-ups: about half, 70% and 85% of the working weight, with fewer reps each time.
+/* Warm-ups are added one at a time: about 60%, 80%, then 90% of the working weight, with fewer reps each time.
+   Next time, the app suggests as many as were logged last time, up to two.
    They're stored apart from working sets, so no chart, record or total ever counts them. */
-function warmups(w) {
-  const step = db.unit === "kg" ? 2.5 : 5, out = [];
-  if (w) [[.5, 8], [.7, 5], [.85, 2]].forEach(([p, r]) => { const v = Math.round(w * p / step) * step; if (v > 0 && v < w && !out.some(x => x.w === v)) out.push({ w: v, r }); });
-  return out;
+function nextWarm(have, w) {
+  const step = db.unit === "kg" ? 2.5 : 5, last = have.length ? num(have[have.length - 1].w) || 0 : 0;
+  const hit = [[.6, 8], [.8, 3], [.9, 1]].map(([p, r]) => ({ w: Math.round(w * p / step) * step, r })).slice(have.length).find(x => x.w > last && x.w < w);
+  return hit || { w: last || "", r: "" };
 }
 const plain = e => e && !ex(e.exId).slot && !cardio(ex(e.exId));
 /* Index of the superset partner, or -1. Both entries must point at each other */
@@ -466,7 +467,7 @@ function session() {
         <input inputmode="decimal" aria-label="Warm-up ${j + 1} weight" data-in="ww" data-i="${i}" data-j="${j}" value="${esc(s.w)}">
         <input inputmode="numeric" aria-label="Warm-up ${j + 1} reps" data-in="wr" data-i="${i}" data-j="${j}" value="${esc(s.r)}">
         <button data-act="delwarm" data-i="${i}" data-j="${j}" aria-label="Remove warm-up ${j + 1}">×</button></div>`).join("");
-  const warmBtn = (e, i) => e.warm.length ? "" : `<button class="link" data-act="warm" data-i="${i}">Add warm-up sets</button>`;
+  const warmBtn = (e, i) => `<button class="link" data-act="warm" data-i="${i}">${e.warm.length ? "Add another warm-up" : "Add warm-up set"}</button>`;
   const plateBtn = (e, i) => { const x = ex(e.exId); return x.equip === "Free weight" || /plate|side/i.test(x.how) || (libOf(x) || {}).plates ? `<button class="link" data-act="plates" data-i="${i}">Plate calculator</button>` : ""; };
   const note = (e, i, h) => `<label>Note<input data-in="note" data-i="${i}" value="${esc(e.note)}" placeholder="${h}"></label>`;
   const nextBtn = i => `<button class="btn" data-act="next" data-i="${i}">${i < t - 1 ? "Next exercise" : "Done"}</button>`;
@@ -763,7 +764,7 @@ const actions = {
   start(b) { const w = db.workouts.find(x => x.id === b.id); if (!w.ex.length) { toast("Add exercises to this workout in Setup first."); return false; } startDraft(w.name, w.ex, w.id); },
   open(b) { const d = db.draft, i = +b.i, m = mate(d, i); d.open = d.open === i || (m >= 0 && d.open === m) ? null : i; },
   next(b) { const d = db.draft, i = +b.i, m = mate(d, i), n = Math.max(i, m) + 1; d.open = n < d.entries.length ? n : null; },
-  warm(b) { const e = db.draft.entries[b.i], w = warmups(num((e.sets.find(s => num(s.w)) || {}).w)); if (!w.length) { toast("Enter your working weight first."); return false; } e.warm = w; },
+  warm(b) { const e = db.draft.entries[b.i], w = num((e.sets.find(s => num(s.w)) || {}).w); if (!w) { toast("Enter your working weight first."); return false; } e.warm.push(nextWarm(e.warm, w)); },
   delwarm(b) { db.draft.entries[b.i].warm.splice(b.j, 1); },
   addround(b) { const d = db.draft; [+b.i, mate(d, +b.i)].forEach(i => actions.addset({ i })); }, copyround(b) { const d = db.draft; [+b.i, mate(d, +b.i)].forEach(i => actions.copy({ i })); },
   split(b) { unlink(db.draft, +b.i); toast("Split for today. Your saved workout stays the same."); },
