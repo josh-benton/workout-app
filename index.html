@@ -259,6 +259,7 @@ Standing Calf Raise|Calves|Calves|M|9Q8IkDNkmIY
 Seated Calf Raise|Calves|Calves|M||p
 Leg Press Calf Raise|Calves|Calves|M||p
 Ab Crunch Machine|Core|Abs|M
+Plate-Loaded Ab Crunch|Core|Abs/Obliques|M||p
 Cable Crunch|Core|Abs|C|l_2_6JI78_Q
 Plank|Core|Abs|B
 Hanging Leg Raise|Core|Abs|B
@@ -290,8 +291,8 @@ const inLib = k => LIB.find(l => l.key === k);
 const OLD = { "t-bar rows": "t-bar row", "reverse machine fly": "reverse pec deck", "reverse fly": "reverse pec deck", "chin ups": "underhand lat pulldown", "abs machine crunch": "ab crunch machine", "abs machine": "ab crunch machine", "hip thrusts": "hip thrust", "leg curls": "leg curl", "single leg press": "single-leg press", "cable adductor": "cable hip adduction", "cable abductor": "cable hip abduction", "leg extensions": "leg extension", "squats": "squat", "calf raises": "standing calf raise", "chest fly": "pec deck fly", "one-arm seated preacher curl": "one-arm preacher curl", "dip machine": "seated dip machine", "front delts cable": "cable front raise", "seated hammer curls": "hammer curl", "triceps push down": "triceps pushdown", "low cable delt": "cable lateral raise", "seated dumbbell curls": "seated dumbbell curl", "lower back cable": "", "cross body delts": "cross-body cable lateral raise" };
 /* Earlier versions filed these plate-loaded machines under the barbell versions. "Plates only" tells them apart.
    Each list is applied once, to data saved before that version */
-const LOADED = { 3: { "bench press": "plate-loaded bench press", "incline bench press": "plate-loaded incline bench press", "seated shoulder press": "plate-loaded shoulder press" }, 4: { "squat": "rogers squat machine", "hip thrust": "hip thrust machine" } };
-const blank = () => ({ v: 4, ready: false, unit: "lb", target: 10, rest: 90, theme: "light", exercises: [], workouts: [], sessions: [], goals: [], weights: [], draft: null, backup: null });
+const LOADED = { 3: { "bench press": "plate-loaded bench press", "incline bench press": "plate-loaded incline bench press", "seated shoulder press": "plate-loaded shoulder press" }, 4: { "squat": "rogers squat machine", "hip thrust": "hip thrust machine" }, 5: { "ab crunch machine": "plate-loaded ab crunch" } };
+const blank = () => ({ v: 5, ready: false, unit: "lb", target: 10, rest: 90, theme: "light", exercises: [], workouts: [], sessions: [], goals: [], weights: [], draft: null, backup: null });
 let db = blank(), canSave = true;
 try { const t = localStorage.getItem(KEY); if (t) db = clean(JSON.parse(t)); localStorage.setItem(KEY + "-test", "1"); localStorage.removeItem(KEY + "-test"); }
 catch (e) { canSave = false; }
@@ -318,6 +319,11 @@ function clean(d) {
       const l = inLib(LOADED[v][x.lib]), n = x.name.trim().toLowerCase();
       if (n === x.lib || OLD[n] === x.lib) x.name = l.name;
       Object.assign(x, { lib: l.key, equip: l.equip });
+    }
+    // The version 1 program (ids e0, e1...) used these on cable machines
+    if (!(d.v >= 5) && /^e\d+$/.test(x.id)) {
+      if (x.lib === "lateral raise") { if (x.name === "Lateral Raise") x.name = "Lateral Raise Machine"; x.lib = "lateral raise machine"; x.equip = "Cable"; }
+      if (["pec deck fly", "reverse pec deck"].includes(x.lib)) x.equip = "Cable";
     }
     return x;
   });
