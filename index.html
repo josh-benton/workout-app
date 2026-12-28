@@ -446,6 +446,14 @@ function link(d, a, b) { // pairs two entries and puts them next to each other
   const x = d.entries[a], y = d.entries[b]; [a, b].forEach(k => unlink(d, k)); x.pair = y.exId; y.pair = x.exId;
   d.entries.splice(b, 1); d.entries.splice(d.entries.indexOf(x) + 1, 0, y);
 }
+/* Today's exercises as movable blocks: one entry, or two that are in a superset */
+const blocks = d => d.entries.reduce((l, e, i) => { const m = mate(d, i); if (m < 0) l.push([e]); else if (m > i) l.push([e, d.entries[m]]); return l; }, []);
+function move(d, i, to) { // to: -1 up, 1 down, 0 to the end. Only today's order changes
+  const l = blocks(d), at = l.findIndex(b => b.includes(d.entries[i])), end = to ? at + to : l.length - 1;
+  if (end < 0 || end >= l.length) return;
+  const [b] = l.splice(at, 1); l.splice(end, 0, b); d.entries = l.flat();
+  d.open = d.entries.indexOf((to ? b : l[at])[0]);
+}
 function unlink(d, i) { const m = mate(d, i); if (m >= 0) d.entries[m].pair = ""; d.entries[i].pair = ""; }
 
 function session() {
@@ -457,6 +465,7 @@ function session() {
     return `<button class="row" data-act="open" data-i="${i}" aria-expanded="${on}"><span class="g"><b>${esc(x.name)}</b><span class="soft">${done.length ? done.map(s => esc(setText(car ? { t: num(s.t), d: num(s.d) } : { w: num(s.w), r: num(s.r) }))).join(", ") : l ? "Last: " + l.sets.map(setText).join(", ") : x.slot ? `Pick a ${esc(x.slot.toLowerCase())} exercise` : esc(x.muscle || "First time")}</span>${!done.length && flagText(l) ? `<br><span class="flag">${flagText(l)}</span>` : ""}</span>${done.length ? `<span class="tick" role="img" aria-label="Logged">${ICON.check}</span>` : ""}</button>`;
   };
   const tools = i => `<div class="pair"><button class="link" data-act="swap" data-i="${i}">Swap for today</button><button class="link bad" data-act="rmday" data-i="${i}">Remove from today</button></div>`;
+  const order = i => { const l = blocks(d), at = l.findIndex(b => b.includes(d.entries[i])), last = at === l.length - 1; return l.length < 2 ? "" : `<div class="pair">${last ? "" : `<button class="link" data-act="later" data-i="${i}">Do this last</button>`}${at ? `<button class="link" data-act="dayup" data-i="${i}">Move up</button>` : ""}${last ? "" : `<button class="link" data-act="daydown" data-i="${i}">Move down</button>`}</div>`; };
   const lastInfo = e => { const l = L(e); return `${doneSets(e).length && l ? `<p class="soft">Last: ${l.sets.map(setText).join(", ")}</p>` : ""}${l && l.note ? `<p class="soft">Last note: ${esc(l.note)}</p>` : ""}`; };
   const cols = x => `<div class="set"><span></span><span>Weight (${db.unit}${x && x.how ? ", " + esc(x.how) : ""})</span><span>Reps</span><span></span></div>`;
   const setRow = (e, i, j, name) => { const s = e.sets[j], l = L(e), n = `${name ? ex(e.exId).name + " " : ""}set ${j + 1}`; return `<div class="set"><span>${j + 1}</span>
@@ -475,7 +484,7 @@ function session() {
   /* Two exercises logged back and forth, one round at a time */
   const superset = (i, m) => {
     const es = [i, m].map(k => [d.entries[k], k]), on = d.open === i || d.open === m, rounds = Math.max(...es.map(([e]) => e.sets.length));
-    return `<section class="ss"><p class="sslab">Superset</p>${es.map(([e, k]) => head(e, k, on)).join("")}${on ? `<div class="open">
+    return `<section class="ss"><p class="sslab">Superset</p>${es.map(([e, k]) => head(e, k, on)).join("")}${on ? `<div class="open">${order(i)}
       ${es.map(([e, k]) => e.warm.length ? `<p class="soft" style="margin-top:12px">${esc(ex(e.exId).name)} warm-up</p>${warm(e, k)}` : "").join("")}
       ${Array.from({ length: rounds }, (_, j) => `<h3>Round ${j + 1}</h3>${es.map(([e, k]) => e.sets[j] ? `<p class="who">${esc(ex(e.exId).name)}</p>${setRow(e, k, j, true)}` : "").join("")}`).join("")}
       <div class="pair"><button class="link" data-act="addround" data-i="${i}">Add round</button><button class="link" data-act="copyround" data-i="${i}">Copy round 1 to all</button></div>
@@ -490,12 +499,12 @@ function session() {
     if (!on) return h;
     if (x.slot) {
       const seen = [...new Set(sorted().reverse().flatMap(s => s.entries.map(e => e.exId)))].map(ex).filter(q => q.area === x.slot && !q.archived && !d.entries.some(e => e.exId === q.id)).slice(0, 4);
-      return h + `<div class="open"><p class="soft">Which ${esc(x.slot.toLowerCase())} exercise today?</p>${seen.map(q => `<button class="btn" data-act="usefor" data-i="${i}" data-id="${esc(q.id)}">${esc(q.name)}</button>`).join("")}<button class="btn pri" data-act="swap" data-i="${i}">Browse ${esc(x.slot.toLowerCase())} exercises</button><button class="btn bad" data-act="rmday" data-i="${i}">Skip today</button></div>`;
+      return h + `<div class="open"><p class="soft">Which ${esc(x.slot.toLowerCase())} exercise today?</p>${seen.map(q => `<button class="btn" data-act="usefor" data-i="${i}" data-id="${esc(q.id)}">${esc(q.name)}</button>`).join("")}<button class="btn pri" data-act="swap" data-i="${i}">Browse ${esc(x.slot.toLowerCase())} exercises</button><button class="btn bad" data-act="rmday" data-i="${i}">Skip today</button>${order(i)}</div>`;
     }
-    if (cardio(x)) return h + `<div class="open">${vlink(x)}${l ? `<p class="soft">Last: ${l.sets.map(setText).join(", ")}</p>` : ""}
+    if (cardio(x)) return h + `<div class="open">${order(i)}${vlink(x)}${l ? `<p class="soft">Last: ${l.sets.map(setText).join(", ")}</p>` : ""}
       <div class="two"><label>Minutes<input inputmode="decimal" data-in="t" data-i="${i}" data-j="0" value="${esc(e.sets[0].t)}"></label><label>Distance (${dist()}), optional<input inputmode="decimal" data-in="d" data-i="${i}" data-j="0" value="${esc(e.sets[0].d)}"></label></div>
       ${note(e, i, "Incline, speed, level")}${tools(i)}</div>`;
-    return h + `<div class="open">${vlink(x)}
+    return h + `<div class="open">${order(i)}${vlink(x)}
       ${lastInfo(e)}${cols(x)}${warm(e, i)}
       ${e.sets.map((_, j) => setRow(e, i, j)).join("")}
       <div class="pair"><button class="link" data-act="addset" data-i="${i}">Add set</button><button class="link" data-act="copy" data-i="${i}">Copy set 1 to all</button></div>
@@ -765,6 +774,7 @@ const actions = {
   open(b) { const d = db.draft, i = +b.i, m = mate(d, i); d.open = d.open === i || (m >= 0 && d.open === m) ? null : i; },
   next(b) { const d = db.draft, i = +b.i, m = mate(d, i), n = Math.max(i, m) + 1; d.open = n < d.entries.length ? n : null; },
   warm(b) { const e = db.draft.entries[b.i], w = num((e.sets.find(s => num(s.w)) || {}).w); if (!w) { toast("Enter your working weight first."); return false; } e.warm.push(nextWarm(e.warm, w)); },
+  later(b) { const n = ex(db.draft.entries[b.i].exId).name; move(db.draft, +b.i, 0); toast(n + " moved to the end."); }, dayup(b) { move(db.draft, +b.i, -1); }, daydown(b) { move(db.draft, +b.i, 1); },
   delwarm(b) { db.draft.entries[b.i].warm.splice(b.j, 1); },
   addround(b) { const d = db.draft; [+b.i, mate(d, +b.i)].forEach(i => actions.addset({ i })); }, copyround(b) { const d = db.draft; [+b.i, mate(d, +b.i)].forEach(i => actions.copy({ i })); },
   split(b) { unlink(db.draft, +b.i); toast("Split for today. Your saved workout stays the same."); },
