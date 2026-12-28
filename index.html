@@ -165,6 +165,8 @@ Incline Dumbbell Press|Chest|Upper Chest/Front Shoulders/Triceps|F|8fXfwG4ftaQ
 Decline Bench Press|Chest|Lower Chest/Triceps|F||p
 Chest Press Machine|Chest|Chest/Triceps|M
 Incline Chest Press Machine|Chest|Upper Chest/Front Shoulders/Triceps|M
+Plate-Loaded Bench Press|Chest|Chest/Triceps|M|HSDqwEHvVks|p
+Plate-Loaded Incline Bench Press|Chest|Upper Chest/Front Shoulders/Triceps|M|gDVDZ3PUF3M|p
 Pec Deck Fly|Chest|Chest|M
 Cable Fly|Chest|Chest|C
 Dumbbell Fly|Chest|Chest|F
@@ -194,6 +196,7 @@ Barbell Overhead Press|Shoulders|Front Shoulders/Triceps|F||p
 Seated Shoulder Press|Shoulders|Front Shoulders/Side Shoulders/Triceps|F||p
 Dumbbell Shoulder Press|Shoulders|Front Shoulders/Triceps|F
 Shoulder Press Machine|Shoulders|Front Shoulders/Triceps|M
+Plate-Loaded Shoulder Press|Shoulders|Front Shoulders/Side Shoulders/Triceps|M|XBtZ-2LgifE|p
 Arnold Press|Shoulders|Front Shoulders/Side Shoulders|F
 Lateral Raise|Shoulders|Side Shoulders|F|QnC5lUTz7yI
 Cable Lateral Raise|Shoulders|Side Shoulders|C|oBnlhLf6sxM
@@ -284,7 +287,9 @@ const AREAS = [...new Set(LIB.map(l => l.area))];
 const inLib = k => LIB.find(l => l.key === k);
 /* Names used in version 1, matched once to the library so they get videos and categories */
 const OLD = { "t-bar rows": "t-bar row", "reverse machine fly": "reverse pec deck", "reverse fly": "reverse pec deck", "chin ups": "underhand lat pulldown", "abs machine crunch": "ab crunch machine", "abs machine": "ab crunch machine", "hip thrusts": "hip thrust", "leg curls": "leg curl", "single leg press": "single-leg press", "cable adductor": "cable hip adduction", "cable abductor": "cable hip abduction", "leg extensions": "leg extension", "squats": "squat", "calf raises": "standing calf raise", "chest fly": "pec deck fly", "one-arm seated preacher curl": "one-arm preacher curl", "dip machine": "seated dip machine", "front delts cable": "cable front raise", "seated hammer curls": "hammer curl", "triceps push down": "triceps pushdown", "low cable delt": "cable lateral raise", "seated dumbbell curls": "seated dumbbell curl", "lower back cable": "", "cross body delts": "cross-body cable lateral raise" };
-const blank = () => ({ v: 2, ready: false, unit: "lb", target: 10, rest: 90, theme: "light", exercises: [], workouts: [], sessions: [], goals: [], weights: [], draft: null, backup: null });
+/* Version 2 filed these plate-loaded machines under the barbell versions. "Plates only" tells them apart */
+const LOADED = { "bench press": "plate-loaded bench press", "incline bench press": "plate-loaded incline bench press", "seated shoulder press": "plate-loaded shoulder press" };
+const blank = () => ({ v: 3, ready: false, unit: "lb", target: 10, rest: 90, theme: "light", exercises: [], workouts: [], sessions: [], goals: [], weights: [], draft: null, backup: null });
 let db = blank(), canSave = true;
 try { const t = localStorage.getItem(KEY); if (t) db = clean(JSON.parse(t)); localStorage.setItem(KEY + "-test", "1"); localStorage.removeItem(KEY + "-test"); }
 catch (e) { canSave = false; }
@@ -306,6 +311,11 @@ function clean(d) {
       if (l) Object.assign(x, { lib: l.key, area: l.area, equip: l.equip, muscle: x.muscle || l.muscle });
       else if (n === "lower back cable") Object.assign(x, { area: "Back", equip: "Cable", muscle: x.muscle || "Lower Back" });
       else if (n === "triceps" && !logged.has(x.id)) x.slot = x.area = "Triceps";
+    }
+    if (!(d.v >= 3) && x.lib in LOADED && /plates only/i.test(x.how)) {
+      const l = inLib(LOADED[x.lib]);
+      if (x.name.trim().toLowerCase() === x.lib) x.name = l.name;
+      Object.assign(x, { lib: l.key, equip: l.equip });
     }
     return x;
   });
@@ -685,7 +695,7 @@ function openLib(to, more) { lib = { to, i: null, area: "", equip: "", q: "", ..
 function own(ref) {
   const id = ref.slice(2); if (ref[0] === "x") return id;
   const l = inLib(id), old = db.exercises.find(e => e.lib === id && !e.slot); if (old) { old.archived = false; return old.id; }
-  const x = { id: uid(), name: l.name, muscle: l.muscle, how: "", start: null, archived: false, lib: l.key, area: l.area, equip: l.equip, video: "", slot: "" };
+  const x = { id: uid(), name: l.name, muscle: l.muscle, how: l.key.startsWith("plate-loaded") ? "plates only" : "", start: null, archived: false, lib: l.key, area: l.area, equip: l.equip, video: "", slot: "" };
   db.exercises.push(x); return x.id;
 }
 const startDraft = (name, ids, wid) => { db.draft = { id: uid(), date: today(), workoutId: wid || "", name, color: colorOf({ workoutId: wid }), open: 0, entries: ids.map(i => newEntry(i, today())) }; const w = db.workouts.find(x => x.id === wid); if (w) w.pairs.forEach(p => { const [a, b] = p.map(i => db.draft.entries.findIndex(e => e.exId === i)); if (a >= 0 && b >= 0) link(db.draft, Math.min(a, b), Math.max(a, b)); }); tab = "train"; scrollTo(0, 0); };
