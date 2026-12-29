@@ -310,7 +310,7 @@ const OLD = { "t-bar rows": "t-bar row", "reverse machine fly": "reverse pec dec
 /* Earlier versions filed these plate-loaded machines under the barbell versions. "Plates only" tells them apart.
    Each list is applied once, to data saved before that version */
 const LOADED = { 3: { "bench press": "plate-loaded bench press", "incline bench press": "plate-loaded incline bench press", "seated shoulder press": "plate-loaded shoulder press" }, 4: { "squat": "rogers squat machine", "hip thrust": "hip thrust machine" }, 5: { "ab crunch machine": "plate-loaded ab crunch" } };
-const blank = () => ({ v: 8, ready: false, unit: "lb", target: 10, rest: 90, theme: "light", exercises: [], workouts: [], sessions: [], goals: [], weights: [], draft: null, backup: null });
+const blank = () => ({ v: 9, ready: false, unit: "lb", target: 10, rest: 90, theme: "light", exercises: [], workouts: [], sessions: [], goals: [], weights: [], draft: null, backup: null });
 let db = blank(), canSave = true;
 try { const t = localStorage.getItem(KEY); if (t) db = clean(JSON.parse(t)); localStorage.setItem(KEY + "-test", "1"); localStorage.removeItem(KEY + "-test"); }
 catch (e) { canSave = false; }
@@ -357,9 +357,26 @@ function clean(d) {
   o.sessions = d.sessions.map(s => ses(s));
   if (d.draft) { o.draft = ses(d.draft, true); o.draft.editing = !!d.draft.editing; o.draft.open = d.draft.open == null ? null : +d.draft.open; }
   if (!(d.v >= 7)) highRow(o);
+  if (!(d.v >= 9)) hipsAndBack(o);
   return o;
 }
 /* The version 1 program swaps T-bar rows (e1) for the high row. T-bar history and any sets logged today stay as they are */
+// Version 1 program: the hip exercises are seated machines, and Lower Back Cable is gone (kept only where it was already logged)
+function hipsAndBack(o) {
+  for (const x of o.exercises) for (const w of ["Adductor", "Abductor"]) if (/^e\d+$/.test(x.id) && x.lib === `cable hip ${w.slice(0, -2).toLowerCase()}ion`) {
+    x.lib = w.toLowerCase() + " machine"; if (x.name === "Cable " + w) x.name = w + " Machine";
+  }
+  const x = o.exercises.find(e => /^e\d+$/.test(e.id) && e.name.trim().toLowerCase() === "lower back cable"); if (!x) return;
+  const id = x.id, d = o.draft, i = d ? d.entries.findIndex(e => e.exId === id) : -1;
+  o.workouts.forEach(w => { w.ex = w.ex.filter(q => q !== id); w.pairs = w.pairs.filter(p => !p.includes(id)); });
+  if (i >= 0 && !d.editing && !d.entries[i].sets.some(s => num(s.r) > 0)) {
+    d.entries.splice(i, 1); d.entries.forEach(e => { if (e.pair === id) e.pair = ""; });
+    if (d.open === i) d.open = null; else if (d.open > i) d.open--;
+  }
+  o.goals = o.goals.filter(g => g.exId !== id);
+  if ([...o.sessions, ...(d ? [d] : [])].some(s => s.entries.some(e => e.exId === id))) x.archived = true;
+  else o.exercises = o.exercises.filter(e => e !== x);
+}
 function highRow(o) {
   const old = o.exercises.find(e => e.id === "e1" && e.lib === "t-bar row"), l = inLib("chest-supported high row"); if (!old || !o.workouts.some(w => w.ex.includes("e1"))) return;
   const mine = o.exercises.find(e => e.name.trim().toLowerCase() === l.key), id = mine ? mine.id : "high-row", to = i => i === "e1" ? id : i;
