@@ -146,6 +146,9 @@ main{position:relative}
 .chip{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 4px;border-radius:11px;background:var(--fill);color:var(--a);font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap}
 .chip .ic{width:18px;height:18px;flex:none}
 .tight{padding-bottom:12px}.tight .set{margin:5px 0}.tight .set input{min-height:44px}.tight .cols{margin:0}.tight .soft{margin-bottom:6px}.tight .btn{margin-top:8px;min-height:46px;padding:10px}.tight label{margin:8px 0 0}
+.ptot{text-align:center;margin:14px 0}.ptot b{display:block;font:800 44px/1.1 var(--round)}
+.discs{display:flex;justify-content:center;flex-wrap:wrap;gap:10px}.discs button{width:58px;height:58px;border-radius:50%;border:5px solid var(--a);background:var(--fill);font:700 18px var(--round)}.discs button:active{transform:scale(.93)}
+.on-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;align-content:flex-start;min-height:104px;margin-top:12px}.on-bar .chip{padding:0 12px;font-size:16px}
 .hint{display:flex;align-items:center;min-height:44px;margin:0 0 4px}
 button:disabled{opacity:.35}
 </style>
@@ -766,11 +769,33 @@ function swapIn(i, id) {
 }
 function useTemplate(i) { TEMPLATES[i].days.forEach(([name, list]) => db.workouts.push({ id: uid(), name, color: nextColor(), pairs: [], ex: list.split(",").map(n => own("l:" + n.trim().toLowerCase())) })); }
 
+/* Plate calculator. "Add" counts the plates you tap; "find" works out the plates for a weight */
+const DISCS = () => db.unit === "kg" ? [25, 20, 15, 10, 5, 2.5, 1.25] : [45, 25, 10, 5, 2.5];
+let load = null; // { i: exercise, mode, n: { plate: count on one side }, bar, sides, w: weight to find }
+const loadSum = () => DISCS().reduce((t, p) => t + p * (load.n[p] || 0), 0);
+const loadTotal = () => (num(load.bar) || 0) + loadSum() * load.sides;
+function drawPlates() {
+  const add = load.mode === "add", some = loadSum() > 0;
+  sheet(`<h2>Plate calculator</h2><div class="seg"><button data-act="pmode" data-id="add" aria-pressed="${add}">Add plates</button><button data-act="pmode" data-id="find" aria-pressed="${!add}">Find plates for a weight</button></div>
+  ${add ? `<p id="pout" class="ptot" aria-live="polite"></p>
+  <div class="discs">${DISCS().map(p => `<button data-act="padd" data-id="${p}" aria-label="Add a ${p} ${db.unit} plate">${p}</button>`).join("")}</div>
+  <div class="on-bar">${some ? DISCS().filter(p => load.n[p]).map(p => `<button class="chip" data-act="prem" data-id="${p}" aria-label="Remove a ${p} ${db.unit} plate, ${load.n[p]} on">${load.n[p]} × ${p}<span aria-hidden="true">−</span></button>`).join("") + `<button class="link" data-act="pclear">Clear</button>` : `<span class="soft">Tap each plate as you load it.</span>`}</div>`
+  : `<label>Weight (${db.unit})<input id="pw" data-in="plate" inputmode="decimal" value="${esc(load.w)}"></label><p id="pout" aria-live="polite" style="min-height:52px;margin:0"></p>`}
+  <div class="two"><label>Bar weight (${db.unit})<input id="pb" data-in="plate" inputmode="decimal" value="${esc(load.bar)}"></label><label>${add ? "Each tap adds" : "Plates go on"}<select id="ps" data-in="plate"><option value="2" ${load.sides === 2 ? "selected" : ""}>${add ? "1 plate per side" : "Two sides"}</option><option value="1" ${load.sides === 1 ? "selected" : ""}>${add ? "1 plate only" : "One side"}</option></select></label></div>
+  ${add ? `<button class="btn pri" data-act="puse"></button>` : ""}<button class="btn" data-act="close">Close</button>`);
+  platesFor();
+}
 function platesFor() {
-  const w = num($("#pw").value), bar = num($("#pb").value) || 0, two = $("#ps").value === "2", out = $("#pout"); if (!w) { out.textContent = "Enter a weight."; return; }
-  let left = (w - bar) / (two ? 2 : 1); if (left < 0) { out.textContent = "That's less than the bar."; return; }
-  const got = []; for (const p of db.unit === "kg" ? [25, 20, 15, 10, 5, 2.5, 1.25] : [45, 35, 25, 10, 5, 2.5]) while (left >= p - 1e-9) { got.push(p); left -= p; }
-  out.innerHTML = `<b style="font-size:20px">${got.join(" + ") || "No plates"}</b><br><span class="soft">${two ? "on each side" : "total"}${left > .01 ? `, ${fmt(left * (two ? 2 : 1))} ${db.unit} short of your weight` : ""}</span>`;
+  load.bar = $("#pb").value; load.sides = +$("#ps").value; const out = $("#pout"), bar = num(load.bar) || 0, two = load.sides === 2;
+  if (load.mode === "add") {
+    const t = fmt(loadTotal()) + " " + db.unit, use = $("[data-act=puse]");
+    out.innerHTML = `<b>${t}</b><span class="soft">${loadSum() && (two || bar) ? (two ? fmt(loadSum()) + " " + db.unit + " on each side" : "in plates: " + fmt(loadSum()) + " " + db.unit) + (bar ? ", plus the bar" : "") : "total"}</span>`;
+    use.textContent = `Use ${t} for my sets`; use.disabled = !loadSum(); return;
+  }
+  load.w = $("#pw").value; const w = num(load.w); if (!w) { out.textContent = "Enter a weight."; return; }
+  let left = (w - bar) / load.sides; if (left < 0) { out.textContent = "That's less than the bar."; return; }
+  const got = []; for (const p of DISCS()) while (left >= p - 1e-9) { got.push(p); left -= p; }
+  out.innerHTML = `<b style="font-size:20px">${got.join(" + ") || "No plates"}</b><br><span class="soft">${two ? "on each side" : "total"}${left > .01 ? `, ${fmt(left * load.sides)} ${db.unit} short of your weight` : ""}</span>`;
 }
 /* Rest timer: stores the end time, so it stays right even if the phone sleeps */
 let restEnd = 0, restDone = false, audio = null;
@@ -823,7 +848,12 @@ const actions = {
       }); };
     if (hasSets(e)) { ask("Remove " + n + " from today?", "The sets you entered for it will be lost. It stays in your saved workout.", "Remove", go); return false; } go(); },
   plates(b) { const e = db.draft.entries[b.i], x = ex(e.exId), s = e.sets.find(t => num(t.w)), only = /plate/i.test(x.how), side = /side/i.test(x.how);
-    sheet(`<h2>Plate calculator</h2><label>Weight (${db.unit})<input id="pw" data-in="plate" inputmode="decimal" value="${esc(s ? s.w : "")}"></label><label>Bar weight included in that number<input id="pb" data-in="plate" inputmode="decimal" value="${only || side || x.equip !== "Free weight" ? 0 : db.unit === "kg" ? 20 : 45}"></label><label>Where the plates go<select id="ps" data-in="plate"><option value="2" ${side ? "" : "selected"}>Split across two sides</option><option value="1" ${side ? "selected" : ""}>All in one place, or weight is per side</option></select></label><p id="pout" aria-live="polite" style="min-height:52px;margin-top:16px"></p><button class="btn" data-act="close">Close</button>`); platesFor(); return false; },
+    load = { i: +b.i, mode: "add", n: {}, bar: only || side || x.equip !== "Free weight" ? 0 : db.unit === "kg" ? 20 : 45, sides: side ? 1 : 2, w: s ? s.w : "" }; drawPlates(); return false; },
+  pmode(b) { load.mode = b.id; drawPlates(); return false; }, padd(b) { load.n[b.id] = (load.n[b.id] || 0) + 1; drawPlates(); return false; },
+  prem(b) { load.n[b.id]--; drawPlates(); return false; }, pclear() { load.n = {}; drawPlates(); return false; },
+  puse() { // fills sets that don't have reps yet, so nothing already logged changes
+    const l = db.draft.entries[load.i].sets.filter(t => !(num(t.r) > 0)), w = Math.round(loadTotal() * 100) / 100; dlg.close();
+    if (!l.length) { toast("Every set already has reps. Add a set first."); return false; } l.forEach(t => { t.w = String(w); }); toast(`${fmt(w)} ${db.unit} filled in for ${l.length === 1 ? "1 set" : l.length + " sets"}.`); },
   rest() { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) {} restEnd = Date.now() + db.rest * 1000; restDone = false; drawRest(); return false; },
   more() { restEnd += 3e4; drawRest(); return false; }, stop() { restEnd = 0; drawRest(); return false; },
   goalform() { const l = db.exercises.filter(e => !e.archived && !e.slot && !cardio(e)).sort((a, b) => a.name.localeCompare(b.name)); if (!l.length) { toast("Add exercises to a workout first."); return false; }
