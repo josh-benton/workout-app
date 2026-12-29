@@ -138,7 +138,9 @@ main{position:relative}
 .mcal i{aspect-ratio:1;display:grid;place-items:center;font-style:normal;font-size:14px;border-radius:50%}.mcal .off{color:var(--soft)}.mcal .on{background:var(--c);color:var(--on);font-weight:700}
 .rank{font:800 22px var(--round);color:var(--soft);width:22px}.up{color:var(--green);font-size:18px}
 .blk{position:relative;transition:transform .15s}.blk.up2{transition:none;z-index:1;filter:drop-shadow(0 8px 16px #0000003d)}
-.blk:has(>.grip) .row{padding-right:58px}
+.face{flex:0 0 100%;min-width:0;position:relative;scroll-snap-align:start}.face .row{margin:0;padding-right:58px}
+.ss .swipe{margin:0;border-radius:0}.ss .face .row{padding-right:14px}.ss .del{margin-right:8px}
+.blk>.grip{bottom:auto;height:44px}
 .grip{position:absolute;right:0;top:0;bottom:0;width:54px;display:grid;place-items:center;color:var(--soft);cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .hint{display:flex;align-items:center;min-height:44px;margin:0 0 4px}
 button:disabled{opacity:.35}
@@ -526,9 +528,10 @@ function session() {
   const nextBtn = i => `<button class="btn" data-act="next" data-i="${i}">${i < t - 1 ? "Next exercise" : "Done"}</button>`;
 
   /* Two exercises logged back and forth, one round at a time */
+  const shed = (html, e, i) => swipe(`<div class="face">${html}</div>`, "rmday", `data-i="${i}"`, "Remove " + ex(e.exId).name + " from today");
   const superset = (i, m) => {
     const es = [i, m].map(k => [d.entries[k], k]), on = d.open === i || d.open === m, rounds = Math.max(...es.map(([e]) => e.sets.length));
-    return `<section class="ss"><p class="sslab">Superset</p>${es.map(([e, k]) => head(e, k, on)).join("")}${on ? `<div class="open">${order(i)}
+    return `<section class="ss"><p class="sslab">Superset</p>${es.map(([e, k]) => on ? head(e, k, on) : shed(head(e, k, on), e, k)).join("")}${on ? `<div class="open">${order(i)}
       ${es.map(([e, k]) => e.warm.length ? `<p class="soft" style="margin-top:12px">${esc(ex(e.exId).name)} warm-up</p>${warm(e, k)}` : "").join("")}
       ${Array.from({ length: rounds }, (_, j) => `<h3>Round ${j + 1}</h3>${es.map(([e, k]) => e.sets[j] ? `<p class="who">${esc(ex(e.exId).name)}</p>${setRow(e, k, j, true)}` : "").join("")}`).join("")}
       <div class="pair"><button class="link" data-act="addround" data-i="${i}">Add round</button><button class="link" data-act="copyround" data-i="${i}">Copy round 1 to all</button></div>
@@ -554,11 +557,11 @@ function session() {
       ${nextBtn(i)}</div>`;
   };
   return `<div class="shead"><h1>${esc(d.name)}</h1><p>${n} of ${t} logged</p><div class="track"><i style="width:${t ? n / t * 100 : 0}%"></i></div></div><label>Date<input type="date" data-in="date" value="${d.date}" max="${today()}"></label>
-  ${many ? `<p class="hint soft">${d.open == null ? "Tap an exercise to log it. Drag the lines to reorder." : `<button class="link" data-act="shut">Collapse all</button>`}</p>` : ""}
+  ${many ? `<p class="hint soft">${d.open == null ? "Tap an exercise to log it. Drag the lines to reorder, or swipe left to delete." : `<button class="link" data-act="shut">Collapse all</button>`}</p>` : ""}
   ${d.entries.map((e, i) => {
-    const m = both(d, i), blk = (html, on) => `<div class="blk">${html}${many && !on ? `<button class="grip" data-grip aria-label="Reorder ${esc(ex(e.exId).name)}. Drag, or use the arrow keys">${ICON.grip}</button>` : ""}</div>`;
-    if (m >= 0) return m > i ? blk(superset(i, m), d.open === i || d.open === m) : "";
-    return blk(one(e, i), d.open === i);
+    const m = both(d, i), on = d.open === i || (m >= 0 && d.open === m), grip = many && !on ? `<button class="grip" data-grip aria-label="Reorder ${esc(ex(e.exId).name)}. Drag, or use the arrow keys">${ICON.grip}</button>` : "";
+    if (m >= 0) return m > i ? `<div class="blk">${superset(i, m)}${grip}</div>` : "";
+    return `<div class="blk">${on ? one(e, i) : shed(one(e, i) + grip, e, i)}</div>`;
   }).join("")}
   <button class="btn" data-act="extra">Add an exercise today</button>
   <button class="btn pri" data-act="finish">${d.editing ? "Save changes" : "Finish workout"}</button>
@@ -805,7 +808,13 @@ const actions = {
   addto(b) { const w = db.workouts.find(x => x.id === b.w); if (!w.ex.includes(b.id)) w.ex.push(b.id); dlg.close(); toast("Added to " + w.name); },
   slotform() { sheet(`<h2>Add a pick-one slot</h2><p class="soft">Each time you do this workout, the app asks which exercise you're doing.</p><form data-form="slot"><label>Body area<select name="slot">${opts(AREAS, "Triceps")}</select></label><button class="btn pri">Add slot</button><button type="button" class="btn" data-act="close">Cancel</button></form>`); return false; },
   swap(b) { const x = ex(db.draft.entries[b.i].exId); openLib("swap", { i: +b.i, area: x.slot || x.area }); }, usefor(b) { swapIn(+b.i, b.id); },
-  rmday(b) { const e = db.draft.entries[b.i], n = ex(e.exId).name, go = () => { unlink(db.draft, +b.i); db.draft.entries.splice(b.i, 1); db.draft.open = null; toast(db.draft.workoutId ? n + " removed. It's still in your saved workout." : n + " removed."); };
+  rmday(b) { const e = db.draft.entries[b.i], n = ex(e.exId).name, go = () => {
+      const d = db.draft, open = d.entries[d.open], m = mate(d, +b.i), pal = d.entries[m]; unlink(d, +b.i); d.entries.splice(b.i, 1);
+      d.open = open && open !== e ? d.entries.indexOf(open) : null;
+      toast(d.workoutId ? n + " removed. It's still in your saved workout." : n + " removed.", () => {
+        if (db.draft !== d || d.entries.some(q => q.exId === e.exId)) return; const o = d.entries[d.open]; d.entries.splice(b.i, 0, e); d.open = o ? d.entries.indexOf(o) : null;
+        if (pal && !pal.pair && d.entries.includes(pal)) { e.pair = pal.exId; pal.pair = e.exId; }
+      }); };
     if (hasSets(e)) { ask("Remove " + n + " from today?", "The sets you entered for it will be lost. It stays in your saved workout.", "Remove", go); return false; } go(); },
   plates(b) { const e = db.draft.entries[b.i], x = ex(e.exId), s = e.sets.find(t => num(t.w)), only = /plate/i.test(x.how), side = /side/i.test(x.how);
     sheet(`<h2>Plate calculator</h2><label>Weight (${db.unit})<input id="pw" data-in="plate" inputmode="decimal" value="${esc(s ? s.w : "")}"></label><label>Bar weight included in that number<input id="pb" data-in="plate" inputmode="decimal" value="${only || side || x.equip !== "Free weight" ? 0 : db.unit === "kg" ? 20 : 45}"></label><label>Where the plates go<select id="ps" data-in="plate"><option value="2" ${side ? "" : "selected"}>Split across two sides</option><option value="1" ${side ? "selected" : ""}>All in one place, or weight is per side</option></select></label><p id="pout" aria-live="polite" style="min-height:52px;margin-top:16px"></p><button class="btn" data-act="close">Close</button>`); platesFor(); return false; },
@@ -877,7 +886,7 @@ function dragEnd(keep) {
 }
 $("#app").addEventListener("pointerdown", e => {
   const b = e.target.closest("[data-grip]"); if (!b || drag || e.button) return; e.preventDefault();
-  const els = [...document.querySelectorAll(".blk")], at = els.indexOf(b.parentNode), base = $("#app").offsetTop; // offsets ignore blocks still sliding back from the last drag
+  const els = [...document.querySelectorAll(".blk")], at = els.indexOf(b.closest(".blk")), base = $("#app").offsetTop; // offsets ignore blocks still sliding back from the last drag
   drag = { els, at, to: at, id: e.pointerId, y: e.clientY, from: e.clientY + scrollY, top: els.map(el => el.offsetTop + base), h: els.map(el => el.offsetHeight) };
   els[at].classList.add("up2"); b.setPointerCapture(e.pointerId); requestAnimationFrame(dragScroll);
 });
@@ -886,7 +895,7 @@ document.addEventListener("pointerup", e => { if (drag && e.pointerId === drag.i
 document.addEventListener("pointercancel", e => { if (drag && e.pointerId === drag.id) dragEnd(false); });
 document.addEventListener("keydown", e => {
   const b = e.target.closest("[data-grip]"), by = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (!b || !by || drag) return; e.preventDefault();
-  const els = [...document.querySelectorAll(".blk")], at = els.indexOf(b.parentNode), to = at + by; if (to < 0 || to >= els.length) return;
+  const els = [...document.querySelectorAll(".blk")], at = els.indexOf(b.closest(".blk")), to = at + by; if (to < 0 || to >= els.length) return;
   place(db.draft, at, to); save(); render(); const g = document.querySelectorAll(".blk")[to].querySelector(".grip"); if (g) g.focus();
 });
 document.addEventListener("input", e => {
