@@ -149,6 +149,8 @@ main{position:relative}
 .ptot{text-align:center;margin:14px 0}.ptot b{display:block;font:800 44px/1.1 var(--round)}
 .discs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,58px);justify-content:center;gap:7px}.discs button{aspect-ratio:1;min-width:0;border-radius:50%;border:5px solid var(--a);background:var(--fill);font:700 18px var(--round)}.discs button:active{transform:scale(.93)}
 .on-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;align-content:flex-start;min-height:104px;margin-top:12px}.on-bar .chip{padding:0 8px;font-size:15px;gap:4px}
+.goup{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--greenbg);color:var(--green);border-radius:11px;padding:8px 8px 8px 12px;margin-bottom:8px;font-size:14px;line-height:1.3}.goup b{font-size:16px}.goup button{min-height:44px;padding:0 14px;border-radius:9px;background:var(--green);color:var(--card);font-weight:700;white-space:nowrap}
+.upd .link{white-space:nowrap}.upd{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 14px;font-size:15px}
 .hint{display:flex;align-items:center;min-height:44px;margin:0 0 4px}
 button:disabled{opacity:.35}
 </style>
@@ -389,7 +391,18 @@ function lastTime(exId, before, skip) { return past(exId).filter(h => h.id !== s
 const dist = () => db.unit === "kg" ? "km" : "mi";
 const setText = s => "t" in s ? fmt(s.t) + " min" + (s.d ? ", " + fmt(s.d) + " " + dist() : "") : s.w == null ? s.r + " reps" : fmt(s.w) + " × " + s.r;
 const hits = h => h ? h.sets.filter(s => s.r >= db.target) : [];
-const flagText = h => { const n = hits(h); return n.length ? `Go up? ${n.length === 1 ? "A set" : n.length + " sets"} hit ${db.target}+ reps` : ""; };
+/* What to try next, once a set at your heaviest weight reaches the rep target: about 4% more, at least the smallest
+   usual jump and at most 10 lb. Without a weight it's one more rep. Assisted machines go down, since less help is harder */
+function nextUp(x, h) {
+  const n = hits(h); if (!n.length) return null;
+  const top = maxOf(h.sets, s => s.w); if (!top) return { r: maxOf(h.sets, s => s.r) + 1 };
+  if (!n.some(s => s.w === top) && !/assist/i.test(x.name)) return null;
+  const kg = db.unit === "kg", less = /assist/i.test(x.name), from = less ? Math.min(...n.map(s => s.w || 0)) : top, step = (from < 20 ? 2.5 : 5) / (kg ? 2 : 1);
+  const by = Math.min(kg ? 5 : 10, Math.max(step, Math.round(from * .04 / step) * step)) * (less ? -1 : 1), w = Math.round((from + by) / step) * step;
+  return w > 0 ? { w, from } : null;
+}
+const nextText = u => u.w ? `Try ${fmt(u.w)} ${db.unit}` : `Try for ${u.r} reps`;
+const flagText = (x, h) => { const u = nextUp(x, h); return u ? nextText(u) : ""; };
 
 const cardio = x => x.area === "Cardio";
 const libOf = x => inLib(x.lib);
@@ -417,9 +430,20 @@ const swipe = (row, act, attrs, label) => `<div class="swipe">${row}<button clas
 let lib = null; // open library: { to: "workout" | "today" | "swap" | "cardio" | "browse", i, area, equip, q }
 let noteFor = null; // exercise whose empty note field is showing
 let tab = "train", pick = null, metric = "rm", openHist = null, editW = null;
+/* Compares this page with the one online. "Update now" saves the new one on the phone and reopens the app with it */
+const mine = [document.querySelector("style").textContent, document.currentScript.textContent];
+let newer = null, checked = 0;
+const updateBar = () => newer ? `<div class="warn upd"><span>New version ready</span><button class="link" data-act="update">Update now</button></div>` : "";
+async function checkUpdate() {
+  if (!canSave || !/^https?:/.test(location.protocol) || Date.now() - checked < 6e4) return; checked = Date.now();
+  try {
+    const q = await fetch("./", { cache: "no-store" }), t = q.ok ? await q.text() : ""; if (!t.includes('id="app"') || mine.every(x => t.includes(x))) return;
+    newer = t; const a = document.activeElement; if (!drag && !(a && /INPUT|SELECT|TEXTAREA/.test(a.tagName))) render(); // never interrupts typing; it shows on the next redraw
+  } catch (e) {} // no signal: try again next time
+}
 function render() {
   const f = !db.ready ? welcome : lib ? library : month && tab === "progress" ? recap : { train: db.draft ? session : train, progress, history: histScreen, setup }[tab];
-  $("#app").innerHTML = `<button class="mode" role="switch" aria-checked="${dark()}" aria-label="Dark mode" data-act="theme">${dark() ? ICON.sun : ICON.moon}</button>` + (canSave ? "" : `<div class="warn">Preview only: this window can't save your workouts.</div>`) + f();
+  $("#app").innerHTML = `<button class="mode" role="switch" aria-checked="${dark()}" aria-label="Dark mode" data-act="theme">${dark() ? ICON.sun : ICON.moon}</button>` + (canSave ? "" : `<div class="warn">Preview only: this window can't save your workouts.</div>`) + (f === session ? "" : updateBar()) + f();
   $("#nav").innerHTML = db.ready ? "<div>" + [["train", "Train"], ["progress", "Progress"], ["history", "History"], ["setup", "Setup"]]
     .map(([k, n]) => `<button data-act="tab" data-id="${k}" ${tab === k ? 'aria-current="page"' : ""}>${ICON[k]}${n}</button>`).join("") + "</div>" : "";
   const w = db.ready && (tab === "setup" ? db.workouts.find(x => x.id === editW) : null);
@@ -468,7 +492,7 @@ function train() {
   const due = db.sessions.length && (!db.backup || (day(today()) - day(db.backup)) / 864e5 >= 30);
   return `<h1>Train</h1>${weekStrip()}${due ? `<div class="warn">${db.backup ? "Your last backup was " + nice(db.backup) + "." : "You haven't backed up yet."} <button class="link" data-act="backup">Back up now</button></div>` : ""}
   ${db.workouts.map(w => {
-    const l = list.filter(s => s.workoutId === w.id).pop(), n = w.ex.filter(i => hits(lastTime(i, "9999-12-31")).length).length;
+    const l = list.filter(s => s.workoutId === w.id).pop(), n = w.ex.filter(i => nextUp(ex(i), lastTime(i, "9999-12-31"))).length;
     return `<button class="wcard" style="${paint(w.color)}" data-act="start" data-id="${esc(w.id)}"><b>${esc(w.name)}</b><span>${w.ex.length} exercise${w.ex.length === 1 ? "" : "s"} · ${l ? "last done " + nice(l.date) : "not done yet"}</span><span class="foot"><em>Start</em>${n ? `<span>${n} ready to go up</span>` : ""}</span></button>`;
   }).join("") || "<p>No workouts yet. Create one in Setup.</p>"}<button class="btn" data-act="cardio">Log cardio</button>`;
 }
@@ -517,11 +541,15 @@ function session() {
   const doneSets = e => e.sets.filter(s => num(cardio(ex(e.exId)) ? s.t : s.r) > 0);
   const head = (e, i, on) => {
     const x = ex(e.exId), l = L(e), car = cardio(x), done = doneSets(e);
-    return `<button class="row" data-act="open" data-i="${i}" aria-expanded="${on}"><span class="g"><b>${esc(x.name)}</b><span class="soft">${done.length ? done.map(s => esc(setText(car ? { t: num(s.t), d: num(s.d) } : { w: num(s.w), r: num(s.r) }))).join(", ") : l ? "Last: " + l.sets.map(setText).join(", ") : x.slot ? `Pick a ${esc(x.slot.toLowerCase())} exercise` : esc(x.muscle || "First time")}</span>${!done.length && flagText(l) ? `<br><span class="flag">${flagText(l)}</span>` : ""}</span>${done.length ? `<span class="tick" role="img" aria-label="Logged">${ICON.check}</span>` : ""}</button>`;
+    return `<button class="row" data-act="open" data-i="${i}" aria-expanded="${on}"><span class="g"><b>${esc(x.name)}</b><span class="soft">${done.length ? done.map(s => esc(setText(car ? { t: num(s.t), d: num(s.d) } : { w: num(s.w), r: num(s.r) }))).join(", ") : l ? "Last: " + l.sets.map(setText).join(", ") : x.slot ? `Pick a ${esc(x.slot.toLowerCase())} exercise` : esc(x.muscle || "First time")}</span>${!done.length && flagText(x, l) && !(on && goUp(e, i)) ? `<br><span class="flag">${flagText(x, l)}</span>` : ""}</span>${done.length ? `<span class="tick" role="img" aria-label="Logged">${ICON.check}</span>` : ""}</button>`;
   };
   const tools = i => `<div class="pair"><button class="link" data-act="swap" data-i="${i}">Swap for today</button><button class="link bad" data-act="rmday" data-i="${i}">Remove from today</button></div>`;
   const order = i => { const l = blocks(d), at = l.findIndex(b => b.includes(d.entries[i])), last = at === l.length - 1; return l.length < 2 ? "" : `<div class="pair">${last ? "" : `<button class="link" data-act="later" data-i="${i}">Do this last</button>`}${at ? `<button class="link" data-act="dayup" data-i="${i}">Move up</button>` : ""}${last ? "" : `<button class="link" data-act="daydown" data-i="${i}">Move down</button>`}</div>`; };
   const lastInfo = e => { const l = L(e); return `${doneSets(e).length && l ? `<p class="soft">Last: ${l.sets.map(setText).join(", ")}</p>` : ""}${l && l.note ? `<p class="soft">Last note: ${esc(l.note)}</p>` : ""}`; };
+  const goUp = (e, i) => { // offered until the sets already use it
+    const l = L(e), u = nextUp(ex(e.exId), l); if (!u || !u.w || !e.sets.some(s => !(num(s.r) > 0) && num(s.w) === u.from)) return "";
+    return `<div class="goup"><span><b>${nextText(u)}</b><br>You hit ${maxOf(l.sets.filter(s => s.w === u.from), s => s.r)} reps at ${fmt(u.from)}</span><button data-act="goup" data-i="${i}" data-w="${u.w}" data-id="${u.from}">Use ${fmt(u.w)}</button></div>`;
+  };
   const setRow = (e, i, j, name) => { const s = e.sets[j], l = L(e), n = `${name ? ex(e.exId).name + " " : ""}set ${j + 1}`; return `<div class="set"><span>${j + 1}</span>
         <input inputmode="decimal" aria-label="${esc(n)} weight" data-in="w" data-i="${i}" data-j="${j}" value="${esc(s.w)}" placeholder="–">
         <input inputmode="numeric" aria-label="${esc(n)} reps" data-in="r" data-i="${i}" data-j="${j}" value="${esc(s.r)}" placeholder="${l && l.sets[j] ? l.sets[j].r : "0"}">
@@ -543,7 +571,7 @@ function session() {
       ${es.map(([e, k]) => e.warm.length ? `<p class="soft" style="margin-top:12px">${esc(ex(e.exId).name)} warm-up</p>${warm(e, k)}` : "").join("")}
       ${Array.from({ length: rounds }, (_, j) => `<h3>Round ${j + 1}</h3>${es.map(([e, k]) => e.sets[j] ? `<p class="who">${esc(ex(e.exId).name)}</p>${setRow(e, k, j, true)}` : "").join("")}`).join("")}
       <div class="pair"><button class="link" data-act="addround" data-i="${i}">Add round</button><button class="link" data-act="copyround" data-i="${i}">Copy round 1 to all</button></div>
-      ${es.map(([e, k]) => `<details><summary>${esc(ex(e.exId).name)} options</summary>${vlink(ex(e.exId))}${lastInfo(e)}<div class="pair">${plateBtn(e, k)}${warmBtn(e, k)}</div>${note(e, k, "Seat height, form reminder")}${tools(k)}</details>`).join("")}
+      ${es.map(([e, k]) => `<details><summary>${esc(ex(e.exId).name)} options</summary>${vlink(ex(e.exId))}${lastInfo(e)}${goUp(e, k)}<div class="pair">${plateBtn(e, k)}${warmBtn(e, k)}</div>${note(e, k, "Seat height, form reminder")}${tools(k)}</details>`).join("")}
       <button class="btn" data-act="split" data-i="${i}">Split the superset for today</button>${nextBtn(m)}</div>` : ""}</section>`;
   };
   const many = blocks(d).length > 1, one = (e, i) => {
@@ -557,7 +585,7 @@ function session() {
       <div class="two"><label>Minutes<input inputmode="decimal" data-in="t" data-i="${i}" data-j="0" value="${esc(e.sets[0].t)}"></label><label>Distance (${dist()}), optional<input inputmode="decimal" data-in="d" data-i="${i}" data-j="0" value="${esc(e.sets[0].d)}"></label></div>
       ${note(e, i, "Incline, speed, level")}${tools(i)}</div>`;
     const chip = (act, icon, text, label) => `<button class="chip" data-act="${act}" data-i="${i}" aria-label="${label || text}">${ICON[icon]}${text}</button>`;
-    return h + `<div class="open tight">${lastInfo(e)}
+    return h + `<div class="open tight">${lastInfo(e)}${goUp(e, i)}
       <div class="set cols"><span></span><span>${db.unit}${x.how ? ", " + esc(x.how) : ""}</span><span>Reps</span><span></span></div>${warm(e, i)}
       ${e.sets.map((_, j) => setRow(e, i, j)).join("")}
       <div class="chips">${chip("addset", "plus", "Set", "Add set")}${chip("warm", "plus", "Warm-up", e.warm.length ? "Add another warm-up" : "Add warm-up set")}${usesPlates(x) ? chip("plates", "disc", "Plates", "Plate calculator") : chip("copy", "copy", "Copy set 1", "Copy set 1 to all")}
@@ -566,7 +594,7 @@ function session() {
       ${nextBtn(i)}</div>`;
   };
   return `<div class="shead"><h1>${esc(d.name)}</h1><p>${n} of ${t} logged</p><div class="track"><i style="width:${t ? n / t * 100 : 0}%"></i></div></div><label>Date<input type="date" data-in="date" value="${d.date}" max="${today()}"></label>
-  ${many ? `<p class="hint soft">${d.open == null ? "Tap an exercise to log it. Drag the lines to reorder, or swipe left to delete." : `<button class="link" data-act="shut">Collapse all</button>`}</p>` : ""}
+  ${updateBar()}${many ? `<p class="hint soft">${d.open == null ? "Tap an exercise to log it. Drag the lines to reorder, or swipe left to delete." : `<button class="link" data-act="shut">Collapse all</button>`}</p>` : ""}
   ${d.entries.map((e, i) => {
     const m = both(d, i), on = d.open === i || (m >= 0 && d.open === m), grip = many && !on ? `<button class="grip" data-grip aria-label="Reorder ${esc(ex(e.exId).name)}. Drag, or use the arrow keys">${ICON.grip}</button>` : "";
     if (m >= 0) return m > i ? `<div class="blk">${superset(i, m)}${grip}</div>` : "";
@@ -714,7 +742,7 @@ function setup() {
     <button class="btn" data-act="mkpair">Make a superset</button><button class="btn bad" data-act="delw">Delete this workout</button>`;
   return `<h1>Setup</h1><h2 style="margin-top:0">Workouts</h2>${db.workouts.length ? `<p class="soft">Tap to edit, or swipe left to delete.</p>` : ""}${db.workouts.map(x => swipe(`<button class="row" data-act="editw" data-id="${esc(x.id)}"><i class="disc big" style="${paint(x.color)}"></i><span class="g"><b>${esc(x.name)}</b><span class="soft">${x.ex.length} exercises</span></span><span class="link" aria-hidden="true">Edit</span></button>`, "delwk", `data-id="${esc(x.id)}"`, "Delete " + x.name)).join("")}
   <button class="btn" data-act="neww">New workout</button><button class="btn" data-act="tmpls">Add a starter program</button><button class="btn" data-act="browse">Browse the exercise library</button>
-  <h2>Preferences</h2><label>Flag a set when it reaches this many reps<input inputmode="numeric" data-in="target" value="${db.target}"></label>
+  <h2>Preferences</h2><label>Suggest going up when a set reaches this many reps<input inputmode="numeric" data-in="target" value="${db.target}"></label>
   <label>Rest timer, in seconds<input inputmode="numeric" data-in="rest" value="${db.rest}"></label>
   <label>Weight unit (changes the label only)<select data-in="unit"><option ${db.unit === "lb" ? "selected" : ""}>lb</option><option ${db.unit === "kg" ? "selected" : ""}>kg</option></select></label>
   <h2>Your data</h2><p class="soft">Saved only on this phone. ${db.backup ? "Last backup " + nice(db.backup) + "." : "Not backed up yet."}</p>
@@ -820,7 +848,7 @@ function finish() {
   entries.forEach(e => {
     const old = past(e.exId).filter(h => h.id !== d.id).flatMap(h => h.sets), n = ex(e.exId).name;
     const a = maxOf(e.sets, s => s.w), b = maxOf(old, s => s.w); if (a != null && b != null && a > b) prs.push(`${n}: ${fmt(a)} ${db.unit}`);
-    if (hits(e).length) ups.push(n);
+    { const u = nextUp(ex(e.exId), e); if (u) ups.push(`${n}: ${nextText(u).replace("Try", "try")}`); }
   });
   const s = { id: d.id, date: d.date, workoutId: d.workoutId, name: d.name, color: colorOf(d), entries }, at = db.sessions.findIndex(x => x.id === d.id);
   if (at >= 0) db.sessions[at] = s; else db.sessions.push(s);
@@ -828,7 +856,7 @@ function finish() {
   if (was) return toast("Changes saved.");
   const half = Math.min(8, entries.length), plate = i => `<i style="${paint(colorOf(s))};height:${74 - i * 6}px;animation-delay:${i * 90}ms"></i>`;
   done(`<div class="bar" aria-hidden="true"><span>${Array.from({ length: half }, (_, i) => plate(half - 1 - i)).join("")}</span><u></u><span>${Array.from({ length: half }, (_, i) => plate(i)).join("")}</span></div><h2>Workout saved</h2><p>${entries.length} exercise${entries.length === 1 ? "" : "s"}${volume(s) ? `, ${(n => n + (n === 1 ? " set" : " sets"))(entries.reduce((t, e) => t + e.sets.length, 0))}` : ""}${volume(s) ? `, ${fmt(volume(s))} ${db.unit} total volume` : ""}.</p>
-  ${prs.length ? `<p><b>New records</b><br>${prs.map(esc).join("<br>")}</p>` : ""}${ups.length ? `<p><span class="flag">Consider going up next time</span><br>${ups.map(esc).join("<br>")}</p>` : ""}`);
+  ${prs.length ? `<p><b>New records</b><br>${prs.map(esc).join("<br>")}</p>` : ""}${ups.length ? `<p><span class="flag">Next time</span><br>${ups.map(esc).join("<br>")}</p>` : ""}`);
 }
 const actions = {
   tab(b) { tab = b.id; editW = null; lib = null; month = null; scrollTo(0, 0); },
@@ -871,6 +899,11 @@ const actions = {
     sheet(`<h2>${esc(x.name)}</h2>${usesPlates(x) ? go("copy", "Copy set 1 to all") : ""}${go("swap", "Swap for today")}${go("pairup", "Superset with another exercise")}${end ? "" : go("later", "Do this last")}${at ? go("dayup", "Move up") : ""}${end ? "" : go("daydown", "Move down")}${go("rmday", "Remove from today", "bad")}<button class="btn" data-act="close">Close</button>`); return false;
   },
   via(b) { dlg.close(); return actions[b.do](b); },
+  goup(b) { db.draft.entries[b.i].sets.forEach(s => { if (!(num(s.r) > 0) && num(s.w) === +b.id) s.w = b.w; }); },
+  update() {
+    save(); const page = new Response(newer, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+    (window.caches ? caches.open("workouts-app").then(c => c.put("./", page)) : Promise.resolve()).catch(() => {}).then(() => location.reload()); return false;
+  },
   shut() { db.draft.open = null; },
   next(b) { const d = db.draft, i = +b.i, m = mate(d, i), n = Math.max(i, m) + 1; d.open = n < d.entries.length ? n : null; },
   warm(b) { const e = db.draft.entries[b.i], w = num((e.sets.find(s => num(s.w)) || {}).w); if (!w) { toast("Enter your working weight first."); return false; } e.warm.push(nextWarm(e.warm, w)); },
@@ -997,6 +1030,8 @@ const TEMPLATES = [
 ];
 render();
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+document.addEventListener("visibilitychange", () => { if (!document.hidden) checkUpdate(); });
+setTimeout(checkUpdate, 1500);
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
 </body>

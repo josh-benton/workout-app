@@ -9,6 +9,7 @@ self.addEventListener("install", e => {
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
+  if (e.request.cache === "no-store") return; // the app checking for a new version: always ask the internet
   const key = e.request.mode === "navigate" ? "./" : e.request;
   const update = caches.open(CACHE).then(c =>
     fetch(e.request, { cache: "no-cache" }).then(r => { if (r.ok) return c.put(key, r.clone()).then(() => r); return r; }));
