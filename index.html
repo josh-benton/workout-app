@@ -236,12 +236,14 @@ Smith Machine Squat|Quads|Quads/Glutes|M||p
 Leg Press|Quads|Quads/Glutes|M||p
 Single-Leg Press|Quads|Quads/Hamstrings/Glutes|M|1SmzkXj-YTw|p
 Leg Extension|Quads|Quads|M|Tae3aeJe5Ks
+Plate-Loaded Leg Extension|Quads|Quads|M||p
 Bulgarian Split Squat|Quads|Quads/Glutes|F
 Walking Lunge|Quads|Quads/Glutes|F
 Step-Up|Quads|Quads/Glutes|F
 Romanian Deadlift|Hamstrings|Hamstrings/Glutes|F|XZCGe8uELoY|p
 Dumbbell Romanian Deadlift|Hamstrings|Hamstrings/Glutes|F|XcPDvQlwPKg
 Leg Curl|Hamstrings|Hamstrings|M|27BG8RM_kzM
+Plate-Loaded Leg Curl|Hamstrings|Hamstrings|M||p
 Lying Leg Curl|Hamstrings|Hamstrings|M|d6sg829PgNs
 Single-Leg Curl|Hamstrings|Hamstrings|M|V9V4szBOOJE
 Good Morning|Hamstrings|Hamstrings/Lower Back|F||p
@@ -293,7 +295,7 @@ const OLD = { "t-bar rows": "t-bar row", "reverse machine fly": "reverse pec dec
 /* Earlier versions filed these plate-loaded machines under the barbell versions. "Plates only" tells them apart.
    Each list is applied once, to data saved before that version */
 const LOADED = { 3: { "bench press": "plate-loaded bench press", "incline bench press": "plate-loaded incline bench press", "seated shoulder press": "plate-loaded shoulder press" }, 4: { "squat": "rogers squat machine", "hip thrust": "hip thrust machine" }, 5: { "ab crunch machine": "plate-loaded ab crunch" } };
-const blank = () => ({ v: 7, ready: false, unit: "lb", target: 10, rest: 90, theme: "light", exercises: [], workouts: [], sessions: [], goals: [], weights: [], draft: null, backup: null });
+const blank = () => ({ v: 8, ready: false, unit: "lb", target: 10, rest: 90, theme: "light", exercises: [], workouts: [], sessions: [], goals: [], weights: [], draft: null, backup: null });
 let db = blank(), canSave = true;
 try { const t = localStorage.getItem(KEY); if (t) db = clean(JSON.parse(t)); localStorage.setItem(KEY + "-test", "1"); localStorage.removeItem(KEY + "-test"); }
 catch (e) { canSave = false; }
@@ -327,6 +329,7 @@ function clean(d) {
       if (["pec deck fly", "reverse pec deck"].includes(x.lib)) x.equip = "Cable";
     }
     if (!(d.v >= 6) && /^e\d+$/.test(x.id) && x.lib === "ab crunch machine") x.equip = "Cable"; // "Abs Machine"; the plate-loaded one was split off above
+    if (!(d.v >= 8) && /^e\d+$/.test(x.id) && ["leg curl", "leg extension"].includes(x.lib)) x.equip = "Cable";
     return x;
   });
   o.goals = arr(d.goals).map(g => ({ id: str(g.id), exId: str(g.exId), target: num(g.target) || 0, reps: num(g.reps) || 1, by: isDate(g.by) ? g.by : "", from: num(g.from) || 0 })).filter(g => g.target && o.exercises.some(e => e.id === g.exId));
