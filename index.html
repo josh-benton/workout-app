@@ -219,6 +219,8 @@ main:has(.fbar){padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:
 :is([data-fit="2"],[data-fit="3"],[data-fit="4"]) .num{padding:4px 10px;margin-top:7px;border-radius:20px}:is([data-fit="2"],[data-fit="3"],[data-fit="4"]) .num>button{width:52px;height:52px}:is([data-fit="2"],[data-fit="3"],[data-fit="4"]) .num input{height:38px;font-size:38px}:is([data-fit="2"],[data-fit="3"],[data-fit="4"]) .log{min-height:54px;margin-top:8px}:is([data-fit="2"],[data-fit="3"],[data-fit="4"]) .tight6{margin-top:3px}
 :is([data-fit="3"],[data-fit="4"]) .num>button{width:44px;height:44px}:is([data-fit="3"],[data-fit="4"]) .num label{display:flex;align-items:baseline;justify-content:center;gap:6px}:is([data-fit="3"],[data-fit="4"]) .num input{width:96px;font-size:34px}:is([data-fit="3"],[data-fit="4"]) .goup{padding:2px 4px 2px 12px;margin-bottom:4px}:is([data-fit="3"],[data-fit="4"]) .tight6 .chip{min-height:46px}:is([data-fit="3"],[data-fit="4"]) .log{min-height:48px}
 [data-fit="4"] :is(.srow,.srow .g,.srow .x){min-height:29px;height:29px}[data-fit="4"] .srow i{width:22px;height:22px;font-size:12px}[data-fit="4"] .fbar{min-height:38px;margin:-4px 0 2px}[data-fit="4"] .fh{font-size:22px;margin-top:8px}
+.pbox{height:282px;overflow:hidden}.pbox .on-bar{min-height:0;height:104px}.pfind{text-align:center;margin:34px 0 0}.pfind b{display:block;font-size:30px;font-weight:700;letter-spacing:-.03em;line-height:1.2}
+select{-webkit-appearance:none;appearance:none;padding-right:34px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%238b909c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center}
 body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:130px;background:linear-gradient(transparent,var(--page) 62%);pointer-events:none;z-index:1}
 .wrow[data-act=cardio]>i{background:var(--soft)}
 main{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
@@ -995,25 +997,25 @@ const loadTotal = () => (num(load.bar) || 0) + loadSum() * load.sides;
 function drawPlates() {
   const add = load.mode === "add", some = loadSum() > 0;
   sheet(`<h2>Plate calculator</h2><div class="seg"><button data-act="pmode" data-id="add" aria-pressed="${add}">Add plates</button><button data-act="pmode" data-id="find" aria-pressed="${!add}">Find plates for a weight</button></div>
-  ${add ? `<p id="pout" class="ptot" aria-live="polite"></p>
+  <div class="pbox">${add ? `<p id="pout" class="ptot" aria-live="polite"></p>
   <div class="discs">${DISCS().map(p => `<button data-act="padd" data-id="${p}" aria-label="Add a ${p} ${db.unit} plate">${p}</button>`).join("")}</div>
   <div class="on-bar">${some ? DISCS().filter(p => load.n[p]).map(p => `<button class="chip" data-act="prem" data-id="${p}" aria-label="Remove a ${p} ${db.unit} plate, ${load.n[p]} on">${load.n[p]} × ${p}<span aria-hidden="true">−</span></button>`).join("") + `<button class="link" data-act="pclear">Clear</button>` : `<span class="soft">Tap each plate as you load it.</span>`}</div>`
-  : `<label>Weight (${db.unit})<input id="pw" data-in="plate" inputmode="decimal" value="${esc(load.w)}"></label><p id="pout" aria-live="polite" style="min-height:52px;margin:0"></p>`}
+  : `<label>Weight (${db.unit})<input id="pw" data-in="plate" inputmode="decimal" value="${esc(load.w)}"></label><p id="pout" class="pfind" aria-live="polite"></p>`}</div>
   <div class="two"><label>Bar weight (${db.unit})<input id="pb" data-in="plate" inputmode="decimal" value="${esc(load.bar)}"></label><label>${add ? "Each tap adds" : "Plates go on"}<select id="ps" data-in="plate"><option value="2" ${load.sides === 2 ? "selected" : ""}>${add ? "1 plate per side" : "Two sides"}</option><option value="1" ${load.sides === 1 ? "selected" : ""}>${add ? "1 plate only" : "One side"}</option></select></label></div>
-  ${add ? `<button class="btn pri" data-act="puse"></button>` : ""}<button class="btn" data-act="close">Close</button>`);
+  <button class="btn pri" data-act="puse"></button><button class="btn" data-act="close">Close</button>`);
   platesFor();
 }
 function platesFor() {
-  load.bar = $("#pb").value; load.sides = +$("#ps").value; const out = $("#pout"), bar = num(load.bar) || 0, two = load.sides === 2;
+  load.bar = $("#pb").value; load.sides = +$("#ps").value; const out = $("#pout"), use = $("[data-act=puse]"), bar = num(load.bar) || 0, two = load.sides === 2;
   if (load.mode === "add") {
-    const t = fmt(loadTotal()) + " " + db.unit, use = $("[data-act=puse]");
+    const t = fmt(loadTotal()) + " " + db.unit;
     out.innerHTML = `<b>${t}</b><span class="soft">${loadSum() && (two || bar) ? (two ? fmt(loadSum()) + " " + db.unit + " on each side" : "in plates: " + fmt(loadSum()) + " " + db.unit) + (bar ? ", plus the bar" : "") : "total"}</span>`;
     use.textContent = `Use ${t} for my sets`; use.disabled = !loadSum(); return;
   }
-  load.w = $("#pw").value; const w = num(load.w); if (!w) { out.textContent = "Enter a weight."; return; }
+  load.w = $("#pw").value; const w = num(load.w); use.textContent = w ? `Use ${fmt(w)} ${db.unit} for my sets` : "Use this weight for my sets"; use.disabled = !w; if (!w) { out.textContent = "Enter a weight."; return; }
   let left = (w - bar) / load.sides; if (left < 0) { out.textContent = "That's less than the bar."; return; }
   const got = []; for (const p of DISCS()) while (left >= p - 1e-9) { got.push(p); left -= p; }
-  out.innerHTML = `<b style="font-size:20px">${got.join(" + ") || "No plates"}</b><br><span class="soft">${two ? "on each side" : "total"}${left > .01 ? `, ${fmt(left * load.sides)} ${db.unit} short of your weight` : ""}</span>`;
+  out.innerHTML = `<b>${got.join(" + ") || "No plates"}</b><br><span class="soft">${two ? "on each side" : "total"}${left > .01 ? `, ${fmt(left * load.sides)} ${db.unit} short of your weight` : ""}</span>`;
 }
 /* Rest timer: stores the end time, so it stays right even if the phone sleeps */
 let restEnd = 0, restDone = false, audio = null;
@@ -1084,7 +1086,7 @@ const actions = {
   pmode(b) { load.mode = b.id; drawPlates(); return false; }, padd(b) { load.n[b.id] = (load.n[b.id] || 0) + 1; drawPlates(); return false; },
   prem(b) { load.n[b.id]--; drawPlates(); return false; }, pclear() { load.n = {}; drawPlates(); return false; },
   puse() { // fills sets that don't have reps yet, so nothing already logged changes
-    const l = db.draft.entries[load.i].sets.filter(t => !(num(t.r) > 0)), w = Math.round(loadTotal() * 100) / 100; dlg.close();
+    const l = db.draft.entries[load.i].sets.filter(t => !(num(t.r) > 0)), w = load.mode === "add" ? Math.round(loadTotal() * 100) / 100 : num(load.w); dlg.close();
     if (!l.length) { toast("Every set already has reps. Add a set first."); return false; } l.forEach(t => { t.w = String(w); }); at = null; toast(`${fmt(w)} ${db.unit} filled in for ${l.length === 1 ? "1 set" : l.length + " sets"}.`); },
   rest() { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) {} restEnd = Date.now() + db.rest * 1000; restDone = false; drawRest(); return false; },
   more() { restEnd += 3e4; drawRest(); return false; }, stop() { restEnd = 0; drawRest(); return false; },
