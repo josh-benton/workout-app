@@ -213,6 +213,12 @@ body:has(.fnext) #toast{bottom:calc(76px + env(safe-area-inset-bottom))}.fnext .
 .flat .wrow{min-height:62px;padding:10px 14px 10px 16px}.flat .wrow+.wrow::before{left:16px}.flat .flag{margin:0;flex:none}.flag.plain{background:var(--fill);color:var(--soft)}
 main .wrow .spark{width:58px;height:24px;flex:none;color:var(--c);background:none;padding:0}.stats b.sm{font-size:22px}.stats:has(.sm){grid-template-columns:1fr 1fr}
 .fin h1{font-size:38px;padding-right:0}.fin>.soft{margin:4px 0 2px}.fin .bar{margin:0 0 14px}.fin .stats{margin-bottom:8px}.fin h2+.soft{margin:-4px 0 10px}
+main:has(.fbar){padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:calc(76px + env(safe-area-inset-bottom)*.6)}.mode:has(~.fbar){top:env(safe-area-inset-top)}.fnext{padding-bottom:calc(10px + env(safe-area-inset-bottom)*.6)}
+[data-fit="1"] .srow,[data-fit="1"] .srow .g,[data-fit="1"] .srow .x{min-height:38px;height:38px}[data-fit="1"] .fh{margin-top:12px}[data-fit="1"] .num{padding:6px 12px;margin-top:8px}
+:is([data-fit="2"],[data-fit="3"],[data-fit="4"]) :is(.srow,.srow .g,.srow .x){min-height:34px;height:34px}:is([data-fit="2"],[data-fit="3"],[data-fit="4"]) .srow i{width:25px;height:25px}:is([data-fit="2"],[data-fit="3"],[data-fit="4"]) .fh{font-size:24px;margin:10px 0 2px}:is([data-fit="2"],[data-fit="3"],[data-fit="4"]) .fl{margin-bottom:4px;font-size:14px}
+:is([data-fit="2"],[data-fit="3"],[data-fit="4"]) .num{padding:4px 10px;margin-top:7px;border-radius:20px}:is([data-fit="2"],[data-fit="3"],[data-fit="4"]) .num>button{width:52px;height:52px}:is([data-fit="2"],[data-fit="3"],[data-fit="4"]) .num input{height:38px;font-size:38px}:is([data-fit="2"],[data-fit="3"],[data-fit="4"]) .log{min-height:54px;margin-top:8px}:is([data-fit="2"],[data-fit="3"],[data-fit="4"]) .tight6{margin-top:3px}
+:is([data-fit="3"],[data-fit="4"]) .num>button{width:44px;height:44px}:is([data-fit="3"],[data-fit="4"]) .num label{display:flex;align-items:baseline;justify-content:center;gap:6px}:is([data-fit="3"],[data-fit="4"]) .num input{width:96px;font-size:34px}:is([data-fit="3"],[data-fit="4"]) .goup{padding:2px 4px 2px 12px;margin-bottom:4px}:is([data-fit="3"],[data-fit="4"]) .tight6 .chip{min-height:46px}:is([data-fit="3"],[data-fit="4"]) .log{min-height:48px}
+[data-fit="4"] :is(.srow,.srow .g,.srow .x){min-height:29px;height:29px}[data-fit="4"] .srow i{width:22px;height:22px;font-size:12px}[data-fit="4"] .fbar{min-height:38px;margin:-4px 0 2px}[data-fit="4"] .fh{font-size:22px;margin-top:8px}
 body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:130px;background:linear-gradient(transparent,var(--page) 62%);pointer-events:none;z-index:1}
 .wrow[data-act=cardio]>i{background:var(--soft)}
 main{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
@@ -559,8 +565,15 @@ function render() {
   const w = db.ready && (tab === "setup" ? db.workouts.find(x => x.id === editW) : null);
   document.documentElement.dataset.theme = db.theme; $("meta[name=theme-color]").content = dark() ? "#08090b" : "#f6f6f8";
   document.body.style.cssText = tab === "train" && (fin || db.draft) ? paint(colorOf(fin ? fin.s : db.draft)) : w ? paint(w.color) : "";
-  drawRest();
+  drawRest(); fit();
 }
+/* Tightens the exercise screen step by step until everything fits above the bottom buttons without scrolling */
+function fit() {
+  const b = document.body, tools = $(".tight6"), foot = $(".fnext"); b.dataset.fit = 0; if (!tools) return;
+  const end = $("[data-in=note]") || tools, floor = () => (foot ? foot.getBoundingClientRect().top : innerHeight) + scrollY;
+  for (let k = 1; k <= 4 && end.getBoundingClientRect().bottom + scrollY + 6 > floor(); k++) b.dataset.fit = k;
+}
+addEventListener("resize", () => { const a = document.activeElement; if (!(a && a.tagName === "INPUT")) fit(); });
 const tmplRows = () => TEMPLATES.map((t, i) => `<button class="row big" data-act="tmpl" data-i="${i}"><span class="g"><b>${esc(t.name)}</b><span class="soft">${esc(t.about)}</span></span><span class="link" aria-hidden="true">Use</span></button>`).join("");
 const welcome = () => `<h1>Set up your workouts</h1>
   <p>Your workouts are saved only on this phone. Add this app to your Home Screen before you start logging.</p>
@@ -735,10 +748,10 @@ function session() {
     if (x.slot || cardio(x)) return top + `<h1 class="fh">${esc(x.name)}</h1><div class="fcard">${one(e, i)}</div>` + (cardio(x) && n < 0 ? `<button class="btn pri" data-act="finish">${d.editing ? "Save changes" : "Finish workout"}</button>` : "") + foot();
     const p = spot(e), s = p && (p.warm ? e.warm : e.sets)[p.j], again = p && !p.warm && num(s.r) > 0;
     const line = (w, s, j) => { const on = p && p.warm === w && p.j === j, ok = w ? s.ok : num(s.r) > 0, o = !w && l && l.sets[j], b = !w && ok && o ? versus([{ w: num(s.w), r: num(s.r) }], [o], x) : null, kg = num(s.w) ? fmt(num(s.w)) + " " + u : "", what = w ? "warm-up " + (j + 1) : "set " + (j + 1);
-      return `<div class="srow${on ? " on" : ""}${ok ? " ok" : ""}"><button class="g" data-act="jump" data-i="${i}" data-j="${j}" data-w="${w ? 1 : ""}" aria-label="${ok ? "Change" : "Go to"} ${what}" ${on ? 'aria-current="true"' : ""}><i>${w ? "W" : j + 1}</i><b>${ok || w ? (kg ? kg + " × " : "") + esc(s.r) + (kg ? "" : " reps") : on ? "Now" : kg || "To do"}</b>${b && b.up ? `<span class="flag">${b.t}</span>` : !ok && o ? `<span class="soft">${setText(o)} last time</span>` : ""}</button><button class="x" data-act="${w ? "delwarm" : "delset"}" data-i="${i}" data-j="${j}" aria-label="Remove ${what}">×</button></div>`; };
+      return `<div class="srow${on ? " on" : ""}${ok ? " ok" : ""}"><button class="g" data-act="jump" data-i="${i}" data-j="${j}" data-w="${w ? 1 : ""}" aria-label="${ok ? "Change" : "Go to"} ${what}" ${on ? 'aria-current="true"' : ""}><i>${w ? "W" : j + 1}</i><b>${ok || w ? (kg ? kg + " × " : "") + esc(s.r) + (kg ? "" : " reps") : on ? "Now" : kg || "To do"}</b>${b && b.up ? `<span class="flag">${b.t}</span>` : o ? `<span class="soft">${setText(o)} last time</span>` : ""}</button><button class="x" data-act="${w ? "delwarm" : "delset"}" data-i="${i}" data-j="${j}" aria-label="Remove ${what}">×</button></div>`; };
     const dial = (k, v, label, note) => `<div class="num"><button data-act="step" data-k="${k}" data-by="-1" aria-label="Less ${label}">−</button><label><input data-in="${k === "w" ? "fw" : "fr"}" inputmode="${k === "w" ? "decimal" : "numeric"}" aria-label="${label === "reps" ? "Reps" : "Weight"}" value="${esc(v)}" placeholder="–" autocomplete="off"><span>${note}</span></label><button data-act="step" data-k="${k}" data-by="1" aria-label="More ${label}">+</button></div>`;
     const chip = (act, icon, text, label) => `<button class="chip" data-act="${act}" data-i="${i}" aria-label="${label || text}">${ICON[icon]}${text}</button>`;
-    return top + `<h1 class="fh">${esc(x.name)}</h1><p class="soft fl">${l ? "Last time: " + l.sets.map(setText).join(", ") : esc(x.muscle || "First time")}</p>${l && l.note ? `<p class="soft fl">Last note: ${esc(l.note)}</p>` : ""}
+    return top + `<h1 class="fh">${esc(x.name)}</h1>${l ? l.sets.length > e.sets.length ? `<p class="soft fl">Last time: ${l.sets.map(setText).join(", ")}</p>` : "" : `<p class="soft fl">${esc(x.muscle || "First time")}</p>`}${l && l.note ? `<p class="soft fl">Last note: ${esc(l.note)}</p>` : ""}
     ${goUp(e, i)}<div class="sets">${e.warm.map((s, j) => line(true, s, j)).join("")}${e.sets.map((s, j) => line(false, s, j)).join("")}</div>
     ${p ? dial("w", s.w, "weight", u + (x.how ? ", " + esc(x.how) : x.equip === "Body weight" ? ", only if you add some" : "")) + dial("r", p.r, "reps", "reps") : ""}
     ${p ? `<button class="btn pri log" data-act="log" data-i="${i}">${p.warm ? "Warm-up done" : again ? "Save set " + (p.j + 1) : "Log set " + (p.j + 1)}</button>` : n >= 0 ? `<button class="btn pri log" data-act="next" data-i="${i}">Next: ${name}</button>` : `<button class="btn pri log" data-act="finish">${d.editing ? "Save changes" : "Finish workout"}</button>`}
