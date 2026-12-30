@@ -760,7 +760,7 @@ function session() {
     ${goUp(e, i)}<div class="sets">${e.warm.map((s, j) => line(true, s, j)).join("")}${e.sets.map((s, j) => line(false, s, j)).join("")}</div>
     ${p ? dial("w", s.w, "weight", u + (x.how ? ", " + esc(x.how) : x.equip === "Body weight" ? ", only if you add some" : "")) + dial("r", p.r, "reps", "reps") : ""}
     ${p ? `<button class="btn pri log" data-act="log" data-i="${i}">${p.warm ? "Warm-up done" : again ? "Save set " + (p.j + 1) : "Log set " + (p.j + 1)}</button>` : n >= 0 ? `<button class="btn pri log" data-act="next" data-i="${i}">Next: ${name}</button>` : `<button class="btn pri log" data-act="finish">${d.editing ? "Save changes" : "Finish workout"}</button>`}
-    <div class="chips tight7">${chip("addset", "plus", "Set", "Add set")}${chip("warm", "plus", "Warm-up", e.warm.length ? "Add another warm-up" : "Add warm-up set")}${usesPlates(x) ? chip("plates", "disc", "Plates", "Plate calculator") : chip("swap", "copy", "Swap", "Swap for today")}
+    <div class="chips tight7">${chip("warm", "plus", "Warm-up", e.warm.length ? "Add another warm-up" : "Add warm-up set")}${chip("addset", "plus", "Set", "Add set")}${usesPlates(x) ? chip("plates", "disc", "Plates", "Plate calculator") : chip("swap", "copy", "Swap", "Swap for today")}
     <a class="chip" target="_blank" rel="noopener" href="${esc(video(x))}" aria-label="${x.video || (libOf(x) || x).video ? "Watch form video" : "Find a short video"}">${ICON.play}Form</a>${chip("noteon", "pen", "Note", "Add a note")}${chip("rmday", "trash", "Delete", "Delete " + esc(x.name) + " from today")}${chip("tools", "more", "More", "More options")}</div>
     ${e.note || noteFor === e.exId ? note(e, i, "Seat height, form reminder") : ""}${foot()}`;
   };
