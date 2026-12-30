@@ -684,6 +684,8 @@ function spot(e) {
 }
 /* The next exercise without any sets, after this one and then from the top. -1 when all are logged */
 function upNext(d, i) { const n = d.entries.length; for (let k = 1; k < n; k++) { const q = (i + k) % n; if (!hasSets(d.entries[q]) && q !== mate(d, i)) return q; } return -1; }
+/* How many places down the next unfinished exercise is, or -1 if there's none below */
+function waitFor(d, i) { const l = blocks(d), at = l.findIndex(b => b.includes(d.entries[i])), k = l.findIndex((b, q) => q > at && !b.some(hasSets)); return k < 0 ? -1 : k - at; }
 /* Offers to log a set whose reps were changed but never logged, so nothing gets lost by moving on */
 function unlogged() {
   const d = db.draft, a = at; at = null; if (!a || !a.own || a.warm || !d) return; const e = d.entries.find(q => q.exId === a.id), s = e && e.sets[a.j]; if (!s || !(num(a.r) > 0) || num(s.r) === num(a.r)) return;
@@ -744,9 +746,9 @@ function session() {
   const onlyThis = i => {
     const e = d.entries[i], x = ex(e.exId), l = L(e), m = both(d, i), n = upNext(d, i), name = n < 0 ? "" : esc(ex(d.entries[n].exId).name), u = db.unit;
     const top = `<div class="fbar"><button class="link" data-act="shut">‹ All exercises</button><span class="soft">${i + 1} of ${t}</span><button class="tbtn" data-act="rest" aria-label="Start rest timer">${ICON.timer}</button></div><div class="segs" role="img" aria-label="Exercise ${i + 1} of ${t}">${d.entries.map((q, k) => `<i class="${hasSets(q) ? "on" : ""} ${k === i || k === m ? "now" : ""}"></i>`).join("")}</div>`;
-    const taken = !hasSets(e) && (m < 0 || !hasSets(d.entries[m])) && blocks(d).length > 1 && !blocks(d)[blocks(d).length - 1].includes(e);
+    const taken = !hasSets(e) && (m < 0 || !hasSets(d.entries[m])) && waitFor(d, i) >= 0;
     const bl = blocks(d), here = bl.findIndex(q => q.includes(e)), arrow = (by, icon, word) => { const to = bl[here + by]; return `<button class="hop" data-act="hop" data-i="${to ? d.entries.indexOf(to[0]) : ""}" aria-label="${to ? word + ": " + esc(ex(to[0].exId).name) : "No " + word.toLowerCase()}" ${to ? "" : "disabled"}>${ICON[icon]}</button>`; };
-    const foot = () => `<div class="fnext">${arrow(-1, "back", "Previous exercise")}${taken ? `<button data-act="later" data-i="${i}">Machine taken?</button>` : `<button data-act="shut">All exercises</button>`}${arrow(1, "go", "Next exercise")}</div>`;
+    const foot = () => `<div class="fnext">${arrow(-1, "back", "Previous exercise")}${taken ? `<button data-act="wait" data-i="${i}">Machine taken?</button>` : `<button data-act="shut">All exercises</button>`}${arrow(1, "go", "Next exercise")}</div>`;
     if (m >= 0) return top + `<h1 class="fh">Superset</h1>` + superset(i, m) + foot();
     if (x.slot || cardio(x)) return top + `<h1 class="fh">${esc(x.name)}</h1><div class="fcard">${one(e, i)}</div>` + (cardio(x) && n < 0 ? `<button class="btn pri" data-act="finish">${d.editing ? "Save changes" : "Finish workout"}</button>` : "") + foot();
     const p = spot(e), s = p && (p.warm ? e.warm : e.sets)[p.j], again = p && !p.warm && num(s.r) > 0;
@@ -1056,6 +1058,10 @@ const actions = {
   addpick(b) { if (!db.workouts.length) { toast("Create a workout first."); return false; } const id = b.id, x = id[0] === "x" ? ex(id.slice(2)) : inLib(id.slice(2)); sheet(`<h2>Add ${esc(x.name)} to</h2>${db.workouts.map(w => `<button class="btn" data-act="addown" data-w="${esc(w.id)}" data-id="${esc(id)}">${esc(w.name)}</button>`).join("")}<button class="btn" data-act="close">Cancel</button>`); return false; },
   addown(b) { const id = own(b.id); page = "x:" + id; actions.addto({ w: b.w, id }); },
   daysform() { drawDays(); return false; }, daytog(b) { const w = db.workouts.find(q => q.id === b.id), k = +b.k; w.days = w.days.includes(k) ? w.days.filter(q => q !== k) : [...w.days, k]; if (dlg.open) drawDays(); },
+  wait(b) { // trades places with the next unfinished exercise, and opens that one
+    at = null; const d = db.draft, l = blocks(d), k = waitFor(d, +b.i), from = l.findIndex(q => q.includes(d.entries[b.i])), e = d.entries[b.i], then = k > 0 && l[from + k][0]; if (!then) return;
+    place(d, from, from + k); d.open = d.entries.indexOf(then); scrollTo(0, 0); toast(ex(e.exId).name + " is up after this one.");
+  },
   hop(b) { unlogged(); db.draft.open = +b.i; scrollTo(0, 0); },
   jump(b) { const e = db.draft.entries[b.i]; unlogged(); aim(e, !!b.w, +b.j); },
   step(b) {
