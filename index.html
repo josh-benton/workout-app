@@ -204,7 +204,7 @@ nav:empty,body:has(nav:empty)::after{display:none}
 .num{display:flex;align-items:center;background:var(--card);border-radius:24px;padding:10px 12px;margin-top:10px;box-shadow:var(--shadow)}.num>button{flex:none;width:60px;height:60px;border-radius:50%;background:var(--fill);font-size:30px;line-height:1;font-weight:500}.num>button:active{background:var(--cell)}
 .num label{flex:1;margin:0;text-align:center;font-size:14px;min-width:0}.num input{border:0;background:none;padding:0;margin:0;min-height:0;height:52px;text-align:center;font-size:50px;font-weight:700;letter-spacing:-.045em;line-height:1;color:var(--ink)}.num label>span{margin:0;font-size:14px;color:var(--soft);display:block}
 .log{min-height:62px;font-size:19px;border-radius:20px;margin-top:12px}
-.chips.tight6{grid-template-columns:repeat(6,1fr);gap:0;margin:8px -6px 0}.tight6 .chip{flex-direction:column;gap:4px;min-height:54px;background:none;color:var(--ink);font-size:12px;font-weight:500;padding:0}.tight6 .chip .ic{width:22px;height:22px;color:var(--a)}
+.chips.tight7{grid-template-columns:repeat(7,1fr);gap:0;margin:8px -8px 0}.tight7 .chip{flex-direction:column;gap:4px;min-height:54px;background:none;color:var(--ink);font-size:12px;font-weight:500;padding:0}.tight7 .chip .ic{width:22px;height:22px;color:var(--a)}.tight7 .chip{font-size:11.5px;white-space:nowrap}
 .chips.three{display:flex;margin:14px 0 10px}.three .chip{flex:1;background:var(--card);box-shadow:var(--shadow)}
 .fnext{position:fixed;left:0;right:0;bottom:0;z-index:2;display:flex;gap:10px;justify-content:center;padding:10px 16px calc(12px + env(safe-area-inset-bottom));background:var(--glass);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);border-top:1px solid var(--line)}
 .fnext button{flex:1 1 0;max-width:264px;min-height:48px;padding:4px 12px;border-radius:15px;background:var(--fill);font-weight:600;font-size:15px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
@@ -216,8 +216,8 @@ main .wrow .spark{width:58px;height:24px;flex:none;color:var(--c);background:non
 main:has(.fbar){padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:calc(76px + env(safe-area-inset-bottom)*.6)}.mode:has(~.fbar){top:env(safe-area-inset-top)}.fnext{padding-bottom:calc(10px + env(safe-area-inset-bottom)*.6)}
 [data-fit="1"] .srow,[data-fit="1"] .srow .g,[data-fit="1"] .srow .x{min-height:38px;height:38px}[data-fit="1"] .fh{margin-top:12px}[data-fit="1"] .num{padding:6px 12px;margin-top:8px}
 :is([data-fit="2"],[data-fit="3"],[data-fit="4"]) :is(.srow,.srow .g,.srow .x){min-height:34px;height:34px}:is([data-fit="2"],[data-fit="3"],[data-fit="4"]) .srow i{width:25px;height:25px}:is([data-fit="2"],[data-fit="3"],[data-fit="4"]) .fh{font-size:24px;margin:10px 0 2px}:is([data-fit="2"],[data-fit="3"],[data-fit="4"]) .fl{margin-bottom:4px;font-size:14px}
-:is([data-fit="2"],[data-fit="3"],[data-fit="4"]) .num{padding:4px 10px;margin-top:7px;border-radius:20px}:is([data-fit="2"],[data-fit="3"],[data-fit="4"]) .num>button{width:52px;height:52px}:is([data-fit="2"],[data-fit="3"],[data-fit="4"]) .num input{height:38px;font-size:38px}:is([data-fit="2"],[data-fit="3"],[data-fit="4"]) .log{min-height:54px;margin-top:8px}:is([data-fit="2"],[data-fit="3"],[data-fit="4"]) .tight6{margin-top:3px}
-:is([data-fit="3"],[data-fit="4"]) .num>button{width:44px;height:44px}:is([data-fit="3"],[data-fit="4"]) .num label{display:flex;align-items:baseline;justify-content:center;gap:6px}:is([data-fit="3"],[data-fit="4"]) .num input{width:96px;font-size:34px}:is([data-fit="3"],[data-fit="4"]) .goup{padding:2px 4px 2px 12px;margin-bottom:4px}:is([data-fit="3"],[data-fit="4"]) .tight6 .chip{min-height:46px}:is([data-fit="3"],[data-fit="4"]) .log{min-height:48px}
+:is([data-fit="2"],[data-fit="3"],[data-fit="4"]) .num{padding:4px 10px;margin-top:7px;border-radius:20px}:is([data-fit="2"],[data-fit="3"],[data-fit="4"]) .num>button{width:52px;height:52px}:is([data-fit="2"],[data-fit="3"],[data-fit="4"]) .num input{height:38px;font-size:38px}:is([data-fit="2"],[data-fit="3"],[data-fit="4"]) .log{min-height:54px;margin-top:8px}:is([data-fit="2"],[data-fit="3"],[data-fit="4"]) .tight7{margin-top:3px}
+:is([data-fit="3"],[data-fit="4"]) .num>button{width:44px;height:44px}:is([data-fit="3"],[data-fit="4"]) .num label{display:flex;align-items:baseline;justify-content:center;gap:6px}:is([data-fit="3"],[data-fit="4"]) .num input{width:96px;font-size:34px}:is([data-fit="3"],[data-fit="4"]) .goup{padding:2px 4px 2px 12px;margin-bottom:4px}:is([data-fit="3"],[data-fit="4"]) .tight7 .chip{min-height:46px}:is([data-fit="3"],[data-fit="4"]) .log{min-height:48px}
 [data-fit="4"] :is(.srow,.srow .g,.srow .x){min-height:29px;height:29px}[data-fit="4"] .srow i{width:22px;height:22px;font-size:12px}[data-fit="4"] .fbar{min-height:38px;margin:-4px 0 2px}[data-fit="4"] .fh{font-size:22px;margin-top:8px}
 .pbox{height:282px;overflow:hidden}.pbox .on-bar{min-height:0;height:104px}.pfind{text-align:center;margin:34px 0 0}.pfind b{display:block;font-size:30px;font-weight:700;letter-spacing:-.03em;line-height:1.2}
 select{-webkit-appearance:none;appearance:none;padding-right:34px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%238b909c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center}
@@ -571,7 +571,7 @@ function render() {
 }
 /* Tightens the exercise screen step by step until everything fits above the bottom buttons without scrolling */
 function fit() {
-  const b = document.body, tools = $(".tight6"), foot = $(".fnext"); b.dataset.fit = 0; if (!tools) return;
+  const b = document.body, tools = $(".tight7"), foot = $(".fnext"); b.dataset.fit = 0; if (!tools) return;
   const end = $("[data-in=note]") || tools, floor = () => (foot ? foot.getBoundingClientRect().top : innerHeight) + scrollY;
   for (let k = 1; k <= 4 && end.getBoundingClientRect().bottom + scrollY + 6 > floor(); k++) b.dataset.fit = k;
 }
@@ -760,8 +760,8 @@ function session() {
     ${goUp(e, i)}<div class="sets">${e.warm.map((s, j) => line(true, s, j)).join("")}${e.sets.map((s, j) => line(false, s, j)).join("")}</div>
     ${p ? dial("w", s.w, "weight", u + (x.how ? ", " + esc(x.how) : x.equip === "Body weight" ? ", only if you add some" : "")) + dial("r", p.r, "reps", "reps") : ""}
     ${p ? `<button class="btn pri log" data-act="log" data-i="${i}">${p.warm ? "Warm-up done" : again ? "Save set " + (p.j + 1) : "Log set " + (p.j + 1)}</button>` : n >= 0 ? `<button class="btn pri log" data-act="next" data-i="${i}">Next: ${name}</button>` : `<button class="btn pri log" data-act="finish">${d.editing ? "Save changes" : "Finish workout"}</button>`}
-    <div class="chips tight6">${chip("addset", "plus", "Set", "Add set")}${chip("warm", "plus", "Warm-up", e.warm.length ? "Add another warm-up" : "Add warm-up set")}${usesPlates(x) ? chip("plates", "disc", "Plates", "Plate calculator") : chip("swap", "copy", "Swap", "Swap for today")}
-    <a class="chip" target="_blank" rel="noopener" href="${esc(video(x))}" aria-label="${x.video || (libOf(x) || x).video ? "Watch form video" : "Find a short video"}">${ICON.play}Form</a>${chip("noteon", "pen", "Note", "Add a note")}${chip("tools", "more", "More", "More options")}</div>
+    <div class="chips tight7">${chip("addset", "plus", "Set", "Add set")}${chip("warm", "plus", "Warm-up", e.warm.length ? "Add another warm-up" : "Add warm-up set")}${usesPlates(x) ? chip("plates", "disc", "Plates", "Plate calculator") : chip("swap", "copy", "Swap", "Swap for today")}
+    <a class="chip" target="_blank" rel="noopener" href="${esc(video(x))}" aria-label="${x.video || (libOf(x) || x).video ? "Watch form video" : "Find a short video"}">${ICON.play}Form</a>${chip("noteon", "pen", "Note", "Add a note")}${chip("rmday", "trash", "Delete", "Delete " + esc(x.name) + " from today")}${chip("tools", "more", "More", "More options")}</div>
     ${e.note || noteFor === e.exId ? note(e, i, "Seat height, form reminder") : ""}${foot()}`;
   };
   if (d.entries[d.open]) return onlyThis(d.open);
@@ -949,6 +949,11 @@ function setup() {
 /* ---------- 4. ACTIONS: what each button does ---------- */
 let tt, undoFn = null; function toast(m, undo, label) { const t = $("#toast"); undoFn = undo || null; t.innerHTML = `<span>${esc(m)}</span>${undo ? `<button data-act="undo">${label || "Undo"}</button>` : ""}`; t.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => { t.classList.remove("on"); undoFn = null; }, undo ? 7000 : 3000); }
 const dlg = $("#dlg"); let onYes = null;
+/* Tapping outside a popup closes it. If you've just typed in a form, the first tap only puts the keyboard away. */
+let outside = false;
+const offPopup = e => { const q = dlg.getBoundingClientRect(); return e.target === dlg && (e.clientY < q.top || e.clientY > q.bottom || e.clientX < q.left || e.clientX > q.right); };
+dlg.addEventListener("pointerdown", e => { const a = document.activeElement; outside = offPopup(e) && !(a && a.form && a.matches("input,textarea") && a.value !== a.defaultValue); });
+dlg.addEventListener("click", e => { if (!offPopup(e)) return; if (outside) dlg.close(); else if (document.activeElement) document.activeElement.blur(); outside = false; });
 function sheet(html) { dlg.innerHTML = html; if (!dlg.open) dlg.showModal(); }
 function ask(title, text, yes, fn) { onYes = fn; sheet(`<h2>${esc(title)}</h2><p>${esc(text)}</p><button class="btn bad" data-act="yes">${esc(yes)}</button><button class="btn" data-act="close">Cancel</button>`); }
 const opts = (l, v) => l.map(a => `<option ${a === v ? "selected" : ""}>${a}</option>`).join("");
@@ -1083,9 +1088,9 @@ const actions = {
   swap(b) { const x = ex(db.draft.entries[b.i].exId); openLib("swap", { i: +b.i, area: x.slot || x.area }); }, usefor(b) { swapIn(+b.i, b.id); },
   rmday(b) { const e = db.draft.entries[b.i], n = ex(e.exId).name, go = () => {
       const d = db.draft, open = d.entries[d.open], m = mate(d, +b.i), pal = d.entries[m]; unlink(d, +b.i); d.entries.splice(b.i, 1);
-      d.open = open && open !== e ? d.entries.indexOf(open) : null;
+      d.open = open && open !== e ? d.entries.indexOf(open) : open && d.entries[b.i] ? +b.i : null; at = null; if (open === e) scrollTo(0, 0);
       toast(d.workoutId ? n + " removed. It's still in your saved workout." : n + " removed.", () => {
-        if (db.draft !== d || d.entries.some(q => q.exId === e.exId)) return; const o = d.entries[d.open]; d.entries.splice(b.i, 0, e); d.open = o ? d.entries.indexOf(o) : null;
+        if (db.draft !== d || d.entries.some(q => q.exId === e.exId)) return; const o = d.entries[d.open]; d.entries.splice(b.i, 0, e); d.open = open === e ? +b.i : o ? d.entries.indexOf(o) : null; at = null;
         if (pal && !pal.pair && d.entries.includes(pal)) { e.pair = pal.exId; pal.pair = e.exId; }
       }); };
     if (hasSets(e)) { ask("Remove " + n + " from today?", "The sets you entered for it will be lost. It stays in your saved workout.", "Remove", go); return false; } go(); },
@@ -1110,7 +1115,7 @@ const actions = {
   noteon(b) { noteFor = db.draft.entries[b.i].exId; save(); render(); const n = document.querySelector(`[data-in=note][data-i="${b.i}"]`); if (n) n.focus(); return false; },
   tools(b) {
     const d = db.draft, i = +b.i, e = d.entries[i], x = ex(e.exId), l = blocks(d), at = l.findIndex(q => q.includes(e)), end = at === l.length - 1, go = (act, text, bad) => `<button class="btn ${bad || ""}" data-act="via" data-do="${act}" data-i="${i}">${text}</button>`;
-    sheet(`<h2>${esc(x.name)}</h2>${go("copy", "Copy set 1 to all")}${usesPlates(x) ? go("swap", "Swap for today") : ""}${go("pairup", "Superset with another exercise")}${end ? "" : go("later", "Do this last")}${at ? go("dayup", "Move up") : ""}${end ? "" : go("daydown", "Move down")}${go("rmday", "Remove from today", "bad")}<button class="btn" data-act="close">Close</button>`); return false;
+    sheet(`<h2>${esc(x.name)}</h2>${go("copy", "Copy set 1 to all")}${usesPlates(x) ? go("swap", "Swap for today") : ""}${go("pairup", "Superset with another exercise")}${end ? "" : go("later", "Do this last")}${at ? go("dayup", "Move up") : ""}${end ? "" : go("daydown", "Move down")}<button class="btn" data-act="close">Close</button>`); return false;
   },
   via(b) { dlg.close(); return actions[b.do](b); },
   goup(b) { at = null; db.draft.entries[b.i].sets.forEach(s => { if (!(num(s.r) > 0) && num(s.w) === +b.id) s.w = b.w; }); },
