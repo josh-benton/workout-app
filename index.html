@@ -423,7 +423,7 @@ function clean(d) {
   const known = new Set(o.exercises.map(e => e.id));
   o.workouts = d.workouts.map((w, i) => ({ id: str(w.id), name: str(w.name), color: COLORS.includes(w.color) ? w.color : COLORS[i % 5], ex: arr(w.ex).map(str).filter(i => known.has(i)), pairs: arr(w.pairs).map(p => arr(p).map(str)).filter(p => p.length === 2 && p.every(i => known.has(i))), days: [...new Set(arr(w.days).map(Number))].filter(k => k >= 0 && k < 7) }));
   const lift = (t, raw) => raw ? { w: str(t.w), r: str(t.r), ...(t.ok ? { ok: true } : {}) } : { w: num(t.w), r: num(t.r) || 0 };
-  const ses = (s, raw) => ({ id: str(s.id), date: isDate(s.date) ? s.date : today(), workoutId: str(s.workoutId), name: str(s.name), color: str(s.color), ...(num(s.mins) ? { mins: num(s.mins) } : {}), ...(raw && num(s.t0) ? { t0: num(s.t0) } : {}),
+  const ses = (s, raw) => ({ id: str(s.id), date: isDate(s.date) ? s.date : today(), workoutId: str(s.workoutId), name: str(s.name), color: str(s.color), ...(num(s.mins) ? { mins: num(s.mins) } : {}), ...(raw && num(s.t0) ? { t0: num(s.t0) } : {}), ...(raw && s.skips && Array.isArray(s.skips.ids) ? { skips: { n: num(s.skips.n) || 0, ids: s.skips.ids.map(str) } } : {}),
     entries: arr(s.entries).filter(e => known.has(str(e.exId))).map(e => ({ exId: str(e.exId), note: str(e.note), pair: str(e.pair), warm: arr(e.warm).map(t => lift(t, raw)), sets: arr(e.sets).map(t => "t" in t ? (raw ? { t: str(t.t), d: str(t.d) } : { t: num(t.t) || 0, d: num(t.d) }) : lift(t, raw)) })) });
   o.sessions = d.sessions.map(s => ses(s));
   if (d.draft) { o.draft = ses(d.draft, true); o.draft.editing = !!d.draft.editing; o.draft.open = d.draft.open == null ? null : +d.draft.open; }
@@ -684,8 +684,16 @@ function spot(e) {
 }
 /* The next exercise without any sets, after this one and then from the top. -1 when all are logged */
 function upNext(d, i) { const n = d.entries.length; for (let k = 1; k < n; k++) { const q = (i + k) % n; if (!hasSets(d.entries[q]) && q !== mate(d, i)) return q; } return -1; }
-/* How many places down the next unfinished exercise is, or -1 if there's none below */
-function waitFor(d, i) { const l = blocks(d), at = l.findIndex(b => b.includes(d.entries[i])), k = l.findIndex((b, q) => q > at && !b.some(hasSets)); return k < 0 ? -1 : k - at; }
+/* Which exercises were skipped since the last logged set. Logging anything clears them, since a machine may be free by then. */
+const logged = d => d.entries.reduce((n, e) => n + e.sets.filter(s => num(s.r) > 0 || num(s.t) > 0).length, 0);
+const skipped = d => d.skips && d.skips.n === logged(d) ? d.skips.ids : [];
+/* Where Skip goes from here: the next unfinished exercise you haven't just skipped, below first, then above.
+   Once every one has been skipped it starts another round. */
+function skipTo(d, i) {
+  const l = blocks(d), from = l.findIndex(b => b.includes(d.entries[i])), ids = skipped(d), left = l.map((b, k) => k).filter(k => k !== from && !l[k].some(hasSets));
+  const pick = c => c.find(k => k > from) ?? c[0] ?? -1, to = pick(left.filter(k => !l[k].some(e => ids.includes(e.exId))));
+  return { l, from, to: to >= 0 ? to : pick(left), again: to < 0 };
+}
 /* Offers to log a set whose reps were changed but never logged, so nothing gets lost by moving on */
 function unlogged() {
   const d = db.draft, a = at; at = null; if (!a || !a.own || a.warm || !d) return; const e = d.entries.find(q => q.exId === a.id), s = e && e.sets[a.j]; if (!s || !(num(a.r) > 0) || num(s.r) === num(a.r)) return;
@@ -746,7 +754,7 @@ function session() {
   const onlyThis = i => {
     const e = d.entries[i], x = ex(e.exId), l = L(e), m = both(d, i), n = upNext(d, i), name = n < 0 ? "" : esc(ex(d.entries[n].exId).name), u = db.unit;
     const top = `<div class="fbar"><button class="link" data-act="shut">‹ All exercises</button><span class="soft">${i + 1} of ${t}</span><button class="tbtn" data-act="rest" aria-label="Start rest timer">${ICON.timer}</button></div><div class="segs" role="img" aria-label="Exercise ${i + 1} of ${t}">${d.entries.map((q, k) => `<i class="${hasSets(q) ? "on" : ""} ${k === i || k === m ? "now" : ""}"></i>`).join("")}</div>`;
-    const taken = !hasSets(e) && (m < 0 || !hasSets(d.entries[m])) && waitFor(d, i) >= 0;
+    const taken = !hasSets(e) && (m < 0 || !hasSets(d.entries[m])) && skipTo(d, i).to >= 0;
     const bl = blocks(d), here = bl.findIndex(q => q.includes(e)), arrow = (by, icon, word) => { const to = bl[here + by]; return `<button class="hop" data-act="hop" data-i="${to ? d.entries.indexOf(to[0]) : ""}" aria-label="${to ? word + ": " + esc(ex(to[0].exId).name) : "No " + word.toLowerCase()}" ${to ? "" : "disabled"}>${ICON[icon]}</button>`; };
     const foot = () => `<div class="fnext">${arrow(-1, "back", "Previous exercise")}${taken ? `<button data-act="wait" data-i="${i}">Skip for now</button>` : `<button data-act="shut">All exercises</button>`}${arrow(1, "go", "Next exercise")}</div>`;
     if (m >= 0) return top + `<h1 class="fh">Superset</h1>` + superset(i, m) + foot();
@@ -1063,9 +1071,11 @@ const actions = {
   addpick(b) { if (!db.workouts.length) { toast("Create a workout first."); return false; } const id = b.id, x = id[0] === "x" ? ex(id.slice(2)) : inLib(id.slice(2)); sheet(`<h2>Add ${esc(x.name)} to</h2>${db.workouts.map(w => `<button class="btn" data-act="addown" data-w="${esc(w.id)}" data-id="${esc(id)}">${esc(w.name)}</button>`).join("")}<button class="btn" data-act="close">Cancel</button>`); return false; },
   addown(b) { const id = own(b.id); page = "x:" + id; actions.addto({ w: b.w, id }); },
   daysform() { drawDays(); return false; }, daytog(b) { const w = db.workouts.find(q => q.id === b.id), k = +b.k; w.days = w.days.includes(k) ? w.days.filter(q => q !== k) : [...w.days, k]; if (dlg.open) drawDays(); },
-  wait(b) { // trades places with the next unfinished exercise, and opens that one
-    at = null; const d = db.draft, l = blocks(d), k = waitFor(d, +b.i), from = l.findIndex(q => q.includes(d.entries[b.i])), e = d.entries[b.i], then = k > 0 && l[from + k][0]; if (!then) return;
-    place(d, from, from + k); d.open = d.entries.indexOf(then); scrollTo(0, 0); toast(ex(e.exId).name + " is up after this one.");
+  wait(b) { // opens the next exercise and puts the skipped ones right after it
+    at = null; const d = db.draft, e = d.entries[b.i], { l, from, to, again } = skipTo(d, +b.i); if (to < 0) return;
+    const then = l[to][0], ids = l[from].map(q => q.exId); d.skips = { n: logged(d), ids: again ? ids : [...skipped(d), ...ids] };
+    if (to > from) { [l[from], l[to]] = [l[to], l[from]]; d.entries = l.flat(); }
+    d.open = d.entries.indexOf(then); scrollTo(0, 0); toast(ex(e.exId).name + " skipped for now. It's still in today's list.");
   },
   hop(b) { unlogged(); db.draft.open = +b.i; scrollTo(0, 0); },
   jump(b) { const e = db.draft.entries[b.i]; unlogged(); aim(e, !!b.w, +b.j); },
