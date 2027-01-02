@@ -197,7 +197,7 @@ nav:empty,body:has(nav:empty)::after{display:none}
 .wrow button.g{text-align:left;align-self:stretch}.mini{font-size:15px;font-weight:600;color:var(--soft);letter-spacing:0;margin:22px 4px 8px}.wcs+.group{margin-top:12px}
 .quiet .btn{display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;background:none;box-shadow:inset 0 0 0 1px var(--edge);margin-top:14px}.quiet .ic{width:18px;height:18px}
 .dpick{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;margin:6px 0 14px}.dpick button{min-height:44px;border-radius:14px;background:var(--fill);color:var(--soft);font-weight:600}main .dpick button{background:var(--card)}.dpick [aria-pressed=true],main .dpick [aria-pressed=true]{background:var(--c);color:var(--on)}.dname{font-weight:600;margin:14px 0 0}
-.fbar .soft{flex:1;text-align:right;margin-right:4px}.fbar{display:flex;align-items:center;justify-content:space-between;padding-right:48px;margin:-6px 0 6px;min-height:44px}.tbtn{width:44px;height:44px;display:grid;place-items:center;color:var(--soft)}.tbtn .ic{width:21px;height:21px}
+.fbar .upnow{margin-left:auto;margin-right:4px;font-weight:700}.fbar .soft{flex:1;text-align:right;margin-right:4px}.fbar{display:flex;align-items:center;justify-content:space-between;padding-right:48px;margin:-6px 0 6px;min-height:44px}.tbtn{width:44px;height:44px;display:grid;place-items:center;color:var(--soft)}.tbtn .ic{width:21px;height:21px}
 .segs .now{box-shadow:0 0 0 2px var(--page),0 0 0 3.5px var(--c)}.fh{font-size:28px;margin:18px 0 4px;padding:0!important}.fl{font-size:15px;margin-bottom:10px}
 .srow{display:flex;align-items:center;min-height:44px;border-radius:14px;padding-left:4px}.srow .g{flex:1;display:flex;align-items:center;gap:12px;text-align:left;min-height:44px;min-width:0}.srow i{font-style:normal;flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--cell);color:var(--soft);font-size:14px;font-weight:600}
 .srow b{flex:1;font-weight:500;color:var(--soft)}.srow.ok i{background:var(--c);color:var(--on)}.srow.ok b{font-weight:600;color:var(--ink)}.srow.on i{background:none;box-shadow:inset 0 0 0 2.5px var(--c);color:var(--ink)}.srow.on b{color:var(--ink);font-weight:700}.srow .flag{margin:0}.srow .x{width:40px;height:44px;color:var(--ph);font-size:19px}
@@ -551,12 +551,21 @@ let allLifts = false, fromTrain = false;
 const mine = [document.querySelector("style").textContent, document.currentScript.textContent];
 let newer = null, checked = 0;
 const updateBar = () => newer ? `<div class="warn upd"><span>New version ready</span><button class="link" data-act="update">Update now</button></div>` : "";
-async function checkUpdate() {
-  if (!canSave || !/^https?:/.test(location.protocol) || Date.now() - checked < 6e4) return; checked = Date.now();
+let newerDate = "", tries = 0;
+const madeAt = +new Date(document.lastModified) || 0, made = madeAt && Date.now() - madeAt > 9e3 ? madeAt : 0; // when this version was published. Browsers give the current time if they don't know
+/* Resolves to "new", "same" or "offline". When the phone has just woken up there may be no signal yet, so it tries again a few times */
+async function checkUpdate(now) {
+  if (!canSave || !/^https?:/.test(location.protocol) || !now && Date.now() - checked < 15e3) return newer ? "new" : "same"; checked = Date.now();
   try {
-    const q = await fetch("./", { cache: "no-store" }), t = q.ok ? await q.text() : ""; if (!t.includes('id="app"') || mine.every(x => t.includes(x))) return;
-    newer = t; const a = document.activeElement; if (!drag && !(a && /INPUT|SELECT|TEXTAREA/.test(a.tagName))) render(); // never interrupts typing; it shows on the next redraw
-  } catch (e) {} // no signal: try again next time
+    const q = await fetch("./", { cache: "no-store" }), t = q.ok ? await q.text() : "", when = q.headers.get("Last-Modified") || ""; if (!t.includes('id="app"')) throw 0; tries = 0;
+    if (mine.every(x => t.includes(x)) || when && made - new Date(when) > 2e3) return newer ? "new" : "same"; // the second part: the site can briefly hand out an older copy
+    const shown = !!newer; newer = t; newerDate = when; const a = document.activeElement; if (!shown && !drag && !(a && /INPUT|SELECT|TEXTAREA/.test(a.tagName))) render(); // never interrupts typing; it shows on the next redraw
+    return "new";
+  } catch (e) { checked = 0; if (!document.hidden && tries++ < 4) setTimeout(checkUpdate, tries * 4000); return "offline"; }
+}
+/* Says so when the phone already switched to a new version by itself, since there's no button to tap then */
+function noteVersion() {
+  try { const k = "workouts-version", v = String(made), was = localStorage.getItem(k); if (!/^https?:/.test(location.protocol) || !made || was === v) return; localStorage.setItem(k, v); if (was) toast("Updated to the latest version."); } catch (e) {}
 }
 function render() {
   if (tab === "exercises" && !lib) lib = { to: "browse", i: null, area: "", equip: "", q: "" };
@@ -753,7 +762,7 @@ function session() {
   /* One exercise fills the screen. "All exercises" shows the list, where you can reorder, add and remove */
   const onlyThis = i => {
     const e = d.entries[i], x = ex(e.exId), l = L(e), m = both(d, i), n = upNext(d, i), name = n < 0 ? "" : esc(ex(d.entries[n].exId).name), u = db.unit;
-    const top = `<div class="fbar"><button class="link" data-act="shut">‹ All exercises</button><span class="soft">${i + 1} of ${t}</span><button class="tbtn" data-act="rest" aria-label="Start rest timer">${ICON.timer}</button></div><div class="segs" role="img" aria-label="Exercise ${i + 1} of ${t}">${d.entries.map((q, k) => `<i class="${hasSets(q) ? "on" : ""} ${k === i || k === m ? "now" : ""}"></i>`).join("")}</div>`;
+    const top = `<div class="fbar"><button class="link" data-act="shut">‹ All exercises</button>${newer ? `<button class="link upnow" data-act="update">Update now</button>` : `<span class="soft">${i + 1} of ${t}</span>`}<button class="tbtn" data-act="rest" aria-label="Start rest timer">${ICON.timer}</button></div><div class="segs" role="img" aria-label="Exercise ${i + 1} of ${t}">${d.entries.map((q, k) => `<i class="${hasSets(q) ? "on" : ""} ${k === i || k === m ? "now" : ""}"></i>`).join("")}</div>`;
     const taken = !hasSets(e) && (m < 0 || !hasSets(d.entries[m])) && skipTo(d, i).to >= 0;
     const bl = blocks(d), here = bl.findIndex(q => q.includes(e)), arrow = (by, icon, word) => { const to = bl[here + by]; return `<button class="hop" data-act="hop" data-i="${to ? d.entries.indexOf(to[0]) : ""}" aria-label="${to ? word + ": " + esc(ex(to[0].exId).name) : "No " + word.toLowerCase()}" ${to ? "" : "disabled"}>${ICON[icon]}</button>`; };
     const foot = () => `<div class="fnext">${arrow(-1, "back", "Previous exercise")}${taken ? `<button data-act="wait" data-i="${i}">Skip for now</button>` : `<button data-act="shut">All exercises</button>`}${arrow(1, "go", "Next exercise")}</div>`;
@@ -951,7 +960,8 @@ function setup() {
   <label>Weight unit (changes the label only)<select data-in="unit"><option ${db.unit === "lb" ? "selected" : ""}>lb</option><option ${db.unit === "kg" ? "selected" : ""}>kg</option></select></label>
   <h2>Your data</h2><p class="soft">Saved only on this phone. ${db.backup ? "Last backup " + nice(db.backup) + "." : "Not backed up yet."}</p>
   <button class="btn pri" data-act="backup">Back up everything</button><button class="btn" data-act="csv">Export sets as a spreadsheet (CSV)</button>
-  <button class="btn" data-act="load">Restore from a file</button><button class="btn bad" data-act="wipe">Erase everything</button>`;
+  <button class="btn" data-act="load">Restore from a file</button><button class="btn bad" data-act="wipe">Erase everything</button>
+  <h2>App version</h2><p class="soft">${made ? "Published " + nice(iso(new Date(made))) + " at " + new Date(made).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "The date will show the next time you open the app."}</p><button class="btn" data-act="checknow">Check for updates</button>`;
 }
 
 /* ---------- 4. ACTIONS: what each button does ---------- */
@@ -1130,9 +1140,10 @@ const actions = {
   via(b) { dlg.close(); return actions[b.do](b); },
   goup(b) { at = null; db.draft.entries[b.i].sets.forEach(s => { if (!(num(s.r) > 0) && num(s.w) === +b.id) s.w = b.w; }); },
   update() {
-    save(); const page = new Response(newer, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+    save(); const page = new Response(newer, { headers: { "Content-Type": "text/html; charset=utf-8", ...(newerDate ? { "Last-Modified": newerDate } : {}) } });
     (window.caches ? caches.open("workouts-app").then(c => c.put("./", page)) : Promise.resolve()).catch(() => {}).then(() => location.reload()); return false;
   },
+  checknow() { toast("Checking…"); tries = 9; checkUpdate(true).then(k => { tries = 0; if (k === "new") render(); toast(k === "new" ? "New version ready. Tap Update now." : k === "same" ? "You have the latest version." : "Couldn't check. Try again when you have a signal."); }); return false; },
   shut() { unlogged(); db.draft.open = null; scrollTo(0, 0); },
   next(b) { unlogged(); const d = db.draft, n = upNext(d, +b.i); d.open = n < 0 ? null : n; scrollTo(0, 0); },
   warm(b) { const e = db.draft.entries[b.i], w = num((e.sets.find(s => num(s.w)) || {}).w); if (!w) { toast("Enter your working weight first."); return false; } e.warm.push(nextWarm(e.warm, w)); if (!hasSets(e)) aim(e, true, e.warm.findIndex(s => !s.ok)); },
@@ -1259,7 +1270,9 @@ const TEMPLATES = [
 ];
 render();
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-document.addEventListener("visibilitychange", () => { if (!document.hidden) checkUpdate(); });
+const look = () => { if (!document.hidden) { tries = 0; checkUpdate(); } };
+document.addEventListener("visibilitychange", look); ["pageshow", "online", "focus"].forEach(k => addEventListener(k, look)); setInterval(look, 12e4);
+noteVersion();
 setTimeout(checkUpdate, 1500);
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
