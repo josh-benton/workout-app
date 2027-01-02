@@ -103,7 +103,7 @@ nav [aria-current=page]{color:var(--a)}
 #rest .link{color:#fff;text-decoration:underline;text-underline-offset:4px}
 #rest[hidden]{display:none}#rest>:first-child{flex:1;font-weight:600}#rest b{font-size:24px}
 dialog{border:0;background:var(--card);padding:22px 18px calc(22px + env(safe-area-inset-bottom));width:100%;max-width:560px;margin:auto auto 0;border-radius:24px 24px 0 0;max-height:88vh;overflow:auto;color:var(--ink)}
-dialog{overscroll-behavior:contain}html.held body{position:fixed;left:0;right:0;top:var(--held)}
+dialog{overscroll-behavior:contain;outline:0;max-height:calc(var(--seen,100vh)*.9);margin-bottom:var(--keys,0px)}html.held body{position:fixed;left:0;right:0;top:var(--held)}
 dialog::backdrop{background:#0b0e1799}
 dialog h2{margin-top:0;font-size:24px}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(118px + env(safe-area-inset-bottom));max-width:528px;margin:auto;background:var(--deep);color:#fff;border-radius:14px;padding:8px 16px;min-height:50px;display:flex;align-items:center;gap:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:3}
@@ -229,7 +229,7 @@ main{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
 <main id="app"></main>
 <div id="rest" hidden></div>
 <nav id="nav" aria-label="Main"></nav>
-<dialog id="dlg"></dialog>
+<dialog id="dlg" tabindex="-1" autofocus></dialog>
 <div id="toast" role="status"></div>
 <input type="file" id="file" accept=".json,application/json" hidden>
 <script>
@@ -945,7 +945,7 @@ function histScreen() {
 function setup() {
   const w = db.workouts.find(x => x.id === editW);
   if (w) return `<button class="link" data-act="back">‹ ${fromTrain ? "Train" : "Setup"}</button><h1>${esc(w.name)}</h1>
-    <label>Workout name<input data-in="wname" value="${esc(w.name)}"></label>
+    <label>Workout title<input data-in="wtitle" autocomplete="off" autocapitalize="words" value="${esc(w.name)}"></label>
     <div class="sw" role="group" aria-label="Workout color">${COLORS.map(c => `<button data-act="color" data-id="${c}" style="${paint(c)}" aria-label="${c}" aria-pressed="${w.color === c}"></button>`).join("")}</div>
     <label style="margin-bottom:0">Usual days, shown as a hint</label>${dayPick(w)}
     ${w.ex.length ? `<p class="soft" style="margin-top:20px">Tap an exercise to edit it, or swipe left to delete.</p>` : ""}${w.ex.map((id, i) => swipe(`<div class="row"><button class="g" style="text-align:left" data-act="exform" data-id="${esc(id)}"><b>${esc(ex(id).name)}</b><span class="soft">${ex(id).slot ? "Pick one each workout" : esc(ex(id).muscle || "Tap to edit")}</span></button>
@@ -978,17 +978,25 @@ function hold() { heldAt = scrollY; root.style.setProperty("--held", -heldAt + "
 function letGo() { if (!root.classList.contains("held")) return; root.classList.remove("held"); scrollTo(0, heldAt); }
 dlg.close = () => { HTMLDialogElement.prototype.close.call(dlg); letGo(); };
 dlg.addEventListener("close", () => { if (!dlg.open) letGo(); }); // the Escape key
-function sheet(html) { dlg.innerHTML = html; if (!dlg.open) { hold(); dlg.showModal(); dlg.scrollTop = 0; } }
+/* Keeps a popup above the keyboard, so all of it can be scrolled to while you type */
+function room(v = window.visualViewport) {
+  if (!v || v.scale > 1.01) return;
+  const keys = Math.max(0, Math.round(root.clientHeight - v.height - v.offsetTop)); root.style.setProperty("--seen", Math.round(v.height) + "px"); root.style.setProperty("--keys", keys + "px");
+  const a = document.activeElement; if (keys > 80 && dlg.open && dlg.contains(a) && a.matches("input,textarea") && v.height !== room.last) a.scrollIntoView({ block: "nearest" });
+  room.last = v.height;
+}
+if (window.visualViewport) { visualViewport.addEventListener("resize", () => room()); visualViewport.addEventListener("scroll", () => room()); room(); }
+function sheet(html) { dlg.innerHTML = html; if (!dlg.open) { hold(); room(); dlg.showModal(); dlg.focus({ preventScroll: true }); dlg.scrollTop = 0; } }
 function ask(title, text, yes, fn) { onYes = fn; sheet(`<h2>${esc(title)}</h2><p>${esc(text)}</p><button class="btn bad" data-act="yes">${esc(yes)}</button><button class="btn" data-act="close">Cancel</button>`); }
 const opts = (l, v) => l.map(a => `<option ${a === v ? "selected" : ""}>${a}</option>`).join("");
 function exForm(id) {
   const x = id ? ex(id) : { name: lib ? lib.q : "", muscle: "", how: "", start: null, video: "", area: lib && lib.area || (lib && lib.to === "cardio" ? "Cardio" : "Chest"), equip: "Machine" };
-  if (x.slot) return sheet(`<h2>Pick-one slot</h2><form data-form="ex" data-id="${esc(id)}"><label>Name<input name="name" required value="${esc(x.name)}"></label><label>Body area to choose from<select name="slot">${opts(AREAS, x.slot)}</select></label><button class="btn pri">Save</button><button type="button" class="btn" data-act="close">Cancel</button></form>`);
-  sheet(`<h2>${id ? "Edit exercise" : "New exercise"}</h2><form data-form="ex" data-id="${esc(id || "")}"><label>Name<input name="name" required value="${esc(x.name)}"></label>
+  if (x.slot) return sheet(`<h2>Pick-one slot</h2><form data-form="ex" data-id="${esc(id)}"><label>Exercise<input name="exercise" required autocomplete="off" autocapitalize="words" value="${esc(x.name)}"></label><label>Body area to choose from<select name="slot">${opts(AREAS, x.slot)}</select></label><button class="btn pri">Save</button><button type="button" class="btn" data-act="close">Cancel</button></form>`);
+  sheet(`<h2>${id ? "Edit exercise" : "New exercise"}</h2><form data-form="ex" data-id="${esc(id || "")}"><label>Exercise<input name="exercise" required autocomplete="off" autocapitalize="words" value="${esc(x.name)}"></label>
   <div class="two"><label>Body area<select name="area">${opts(AREAS, x.area)}</select></label><label>Equipment<select name="equip">${opts(Object.values(EQUIP), x.equip)}</select></label></div>
-  <label>Muscles, main one first, separated by /<input name="muscle" value="${esc(x.muscle)}" placeholder="Chest/Triceps"></label>
-  <label>How you count the weight<input name="how" value="${esc(x.how)}" placeholder="plates only, per side, each hand"></label><label>Starting weight (${db.unit})<input name="start" inputmode="decimal" value="${esc(x.start ?? "")}"></label>
-  <label>Your own video link (optional)<input name="video" type="url" value="${esc(x.video)}" placeholder="https://youtube.com/..."></label><button class="btn pri">Save exercise</button><button type="button" class="btn" data-act="close">Cancel</button></form>`);
+  <label>Muscles, main one first, separated by /<input autocomplete="off" name="muscle" value="${esc(x.muscle)}" placeholder="Chest/Triceps"></label>
+  <label>How you count the weight<input autocomplete="off" name="how" value="${esc(x.how)}" placeholder="plates only, per side, each hand"></label><label>Starting weight (${db.unit})<input autocomplete="off" name="start" inputmode="decimal" value="${esc(x.start ?? "")}"></label>
+  <label>Your own video link (optional)<input autocomplete="off" name="video" type="url" value="${esc(x.video)}" placeholder="https://youtube.com/..."></label><button class="btn pri">Save exercise</button><button type="button" class="btn" data-act="close">Cancel</button></form>`);
 }
 /* Exercises in a saved workout that aren't in a superset yet */
 const freeEx = w => w.ex.filter(i => !cardio(ex(i)) && !w.pairs.some(p => p.includes(i)));
@@ -1228,7 +1236,7 @@ document.addEventListener("input", e => {
   else if (k === "w" || k === "r" || k === "t" || k === "d") d.entries[t.dataset.i].sets[t.dataset.j][k] = t.value;
   else if (k === "note") d.entries[t.dataset.i].note = t.value;
   else if (k === "date") { if (t.value) d.date = t.value; }
-  else if (k === "wname") db.workouts.find(w => w.id === editW).name = t.value || "Workout";
+  else if (k === "wtitle") db.workouts.find(w => w.id === editW).name = t.value || "Workout";
   else if (k === "target") { if (num(t.value) >= 1) db.target = Math.round(num(t.value)); }
   else if (k === "rest") { if (num(t.value) >= 10) db.rest = Math.min(600, Math.round(num(t.value))); }
   else if (k === "unit") db.unit = t.value;
@@ -1244,7 +1252,7 @@ document.addEventListener("submit", e => {
     db.workouts.find(w => w.id === editW).pairs.push([g("a"), g("b")]);
   } else if (kind === "slot") { const a = g("slot"), x = { id: uid(), name: "Any " + a.toLowerCase(), muscle: "", how: "", start: null, archived: false, lib: "", area: a, equip: "", video: "", slot: a }; db.exercises.push(x); addEx(x.id); }
   else {
-    const name = g("name"); if (!name) return;
+    const name = g("exercise"); if (!name) return;
     if (id && ex(id).slot) Object.assign(ex(id), { name, slot: g("slot"), area: g("slot") });
     else {
       const url = g("video"), v = { name, muscle: g("muscle"), how: g("how"), start: num(g("start")), area: g("area"), equip: g("area") === "Cardio" ? "Cardio" : g("equip"), video: /^https:\/\//.test(url) ? url : "" };
